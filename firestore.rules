@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// 달빛 타로 상담소 보안 규칙
+// ▶ 아래 'you@gmail.com'을 상담사(본인) Google 이메일로 바꾸세요. (config.js의 ADMIN_EMAIL과 같게)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'you@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // 상담소 이름·안내문: 누구나 읽고, 상담사만 수정
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 신청서: 손님은 자기 것만, 상담사는 전부
+    match /requests/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create, update: if isSelf(uid) && validRequest(request.resource.data);
+      allow delete: if isSelf(uid) || isAdmin();
+    }
+    function validRequest(d) {
+      return d.keys().hasOnly(['rid', 'alias', 'cat', 'q', 'spread', 'cards', 'times', 'memo', 'at'])
+        && d.rid is string && d.rid.size() <= 40
+        && d.alias is string && d.alias.size() <= 20
+        && d.cat is string && d.cat.size() <= 20
+        && d.q is string && d.q.size() > 0 && d.q.size() <= 800
+        && d.spread in ['one', 'three', 'five']
+        && d.cards is list && d.cards.size() <= 5
+        && d.times is list && d.times.size() >= 1 && d.times.size() <= 3
+        && d.memo is string && d.memo.size() <= 400
+        && d.at is number;
+    }
+
+    // 예약: 손님은 자기 예약을 읽기만, 쓰기는 상담사만
+    match /bookings/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // 상담 메모: 상담사만
+    match /notes/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // 채팅: 손님은 예약 시간 10분 전부터, 상담이 '예약 확정' 상태일 때만 보낼 수 있어요
+    match /chats/{uid}/messages/{mid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if validMsg(request.resource.data) && (
+        (isAdmin() && request.resource.data.from == 'reader') ||
+        (isSelf(uid) && request.resource.data.from == 'guest' && guestChatOpen(uid, request.resource.data.rid))
+      );
+      allow delete: if isAdmin();
+    }
+    function validMsg(d) {
+      return d.keys().hasOnly(['rid', 'from', 't', 'at'])
+        && d.rid is string
+        && d.t is string && d.t.size() > 0 && d.t.size() <= 1000
+        && d.at == request.time;
+    }
+    function guestChatOpen(uid, rid) {
+      let b = get(/databases/$(database)/documents/bookings/$(uid)).data;
+      return b.status == 'scheduled' && b.rid == rid && request.time.toMillis() >= b.slot - 600000;
+    }
+
+    // 접속 중·입력 중 표시: 각자 자기 칸만 수정
+    match /rooms/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create, update: if (isSelf(uid) && changedKeys().hasOnly(['guestSeen', 'guestTyping']))
+                            || (isAdmin() && changedKeys().hasOnly(['readerSeen', 'readerTyping']));
+      allow delete: if isAdmin();
+    }
+    function changedKeys() {
+      return resource == null
+        ? request.resource.data.keys()
+        : request.resource.data.diff(resource.data).affectedKeys();
+    }
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달빛 타로 상담소</title>
+<meta name="description" content="질문을 적고 카드를 뽑아 익명으로 타로 상담을 신청하세요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(32px,5vw,50px);margin-bottom:14px}
+.hero p{color:var(--mute);max-width:34em;margin:0 0 18px;white-space:pre-wrap}
+.table{position:relative;min-height:340px;border-radius:24px;background:radial-gradient(90% 70% at 50% 45%,#6b1a33 0,#3a0d1d 70%);box-shadow:inset 0 0 0 1px var(--line),inset 0 -30px 60px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.fan{position:relative;width:300px;height:240px}
+.fan>*{position:absolute;left:50%;top:50%;--w:104px}
+.fan>:nth-child(1){transform:translate(-150%,-46%) rotate(-14deg)}
+.fan>:nth-child(2){transform:translate(-50%,-56%)}
+.fan>:nth-child(3){transform:translate(50%,-46%) rotate(14deg)}
+.steps{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps li{border-top:2px solid var(--gold);padding-top:8px;font-size:14px;color:var(--mute)}
+.steps b{display:block;color:var(--ink);font-size:15px}
+.slip{max-width:760px;margin:0 auto}
+.slip h2{font-size:clamp(28px,4vw,38px);margin-bottom:6px}
+.spreads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sp{border:1px solid var(--line);background:#1e0710;border-radius:14px;padding:14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.sp.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.sp b{display:block;font-family:"Gowun Batang",serif;font-size:18px}
+.sp .dots{display:flex;gap:4px;margin:8px 0 6px}
+.sp .dots i{width:14px;height:22px;border-radius:3px;background:var(--gold);opacity:.85}
+.sp span{color:var(--mute);font-size:14px}
+.drawhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.drawhead h2{font-size:clamp(26px,4vw,36px)}
+.slots{display:flex;justify-content:center;gap:clamp(8px,2vw,20px);flex-wrap:wrap;min-height:190px}
+.slot .tc,.slot .empty{--w:clamp(78px,15vw,112px)}
+.empty{width:var(--w);aspect-ratio:7/12;border:2px dashed rgba(233,185,73,.45);border-radius:10px}
+.flip{perspective:600px}
+.flip .in{animation:flip .6s ease-out both}
+@keyframes flip{from{transform:rotateY(90deg) translateY(-10px)}to{transform:none}}
+.deck{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.deck button{appearance:none;border:0;padding:0;background:none;cursor:pointer;aspect-ratio:7/12;border-radius:6px;transition:transform .2s,opacity .25s}
+.deck button .back{width:100%;height:100%;border-radius:6px;display:block}
+.deck button:hover{transform:translateY(-6px)}
+.deck button.gone{opacity:0;pointer-events:none}
+.deck.shuf button{animation:shuf .7s ease-in-out}
+@keyframes shuf{30%{transform:translate(var(--dx),-8px) rotate(var(--dr))}}
+.sendgrid,.statgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.times{display:grid;gap:8px}
+pre.copy{white-space:pre-wrap;background:#1e0710;border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.6 "Noto Sans KR";max-height:260px;overflow:auto}
+.track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:18px 0}
+.track div{border-top:4px solid var(--bg3);padding-top:6px;font-size:13px;color:var(--mute)}
+.track div.on{border-color:var(--gold);color:var(--ink);font-weight:700}
+.when{font-family:"Gowun Batang",serif;font-size:clamp(26px,4.5vw,40px);line-height:1.15;margin:4px 0}
+.count{color:var(--gold);font-weight:700}
+.msgbox{border-left:3px solid var(--gold);padding:8px 12px;background:#1e0710;border-radius:0 10px 10px 0;margin-top:14px;white-space:pre-wrap}
+@media(max-width:760px){.hero,.sendgrid,.statgrid{grid-template-columns:1fr}.table{min-height:280px;order:-1}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.deck{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:600px){.spreads{grid-template-columns:1fr}.sp{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}.sp .dots{grid-row:span 2;margin:0}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <a class="brand" href="./"><svg class="moon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#e9b949"/><circle cx="21" cy="12" r="11" fill="#2a0a14"/><circle cx="25" cy="24" r="1.6" fill="#ffd77a"/><circle cx="27" cy="6" r="1" fill="#ffd77a"/></svg><span id="siteTitle">달빛 타로 상담소</span></a>
+</header>
+
+<main class="band" style="padding-top:clamp(18px,3vw,36px)">
+<div class="wrap">
+<div class="note bad" id="topNote" hidden></div>
+
+<section class="view on" id="v-home">
+  <div class="hero">
+    <div>
+      <h1>질문 하나, 카드 몇 장,<br>그리고 조용한 대화</h1>
+      <p id="homeNotice">마음속 질문을 적고 직접 카드를 뽑아 신청서를 보내 주세요. 상담사가 시간을 정해 알려드리면, 그 시간에 익명 채팅방이 열려요.</p>
+      <div class="row"><button class="btn" id="goAsk" type="button">상담 신청하기</button><span class="hint">로그인 없이, 닉네임만으로</span></div>
+      <ol class="steps">
+        <li><b>질문 쓰기</b>고민과 주제</li>
+        <li><b>카드 뽑기</b>직접 골라요</li>
+        <li><b>예약 확정</b>상담사가 시간 지정</li>
+        <li><b>익명 채팅</b>그 시간에 열려요</li>
+      </ol>
+    </div>
+    <div class="table" aria-hidden="true"><div class="fan" id="heroFan"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-ask">
+  <div class="slip panel">
+    <h2>상담 신청서</h2>
+    <p class="hint" style="margin:0">솔직하게 적을수록 리딩이 깊어져요. 상담사 외에는 아무도 볼 수 없어요.</p>
+    <div class="field">
+      <label class="l" for="alias">익명 닉네임</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="alias" maxlength="20" autocomplete="off"><button class="btn ghost sm" id="reAlias" type="button" style="flex:none">다시 짓기</button></div>
+    </div>
+    <div class="field"><span class="l">주제</span><div class="chips" id="cats"></div></div>
+    <div class="field">
+      <label class="l" for="q">질문</label>
+      <textarea id="q" maxlength="800" placeholder="예) 요즘 연락이 뜸해진 친구와의 관계, 먼저 다가가도 될까요?"></textarea>
+      <div class="hint"><span id="qCount">0</span>/800</div>
+    </div>
+    <div class="field"><span class="l">스프레드</span><div class="spreads" id="spreads"></div></div>
+    <p class="note bad" id="askErr" hidden style="margin-top:16px"></p>
+    <div class="row" style="margin-top:24px;justify-content:space-between">
+      <button class="btn ghost" id="askBack" type="button">처음으로</button>
+      <button class="btn" id="goDraw" type="button">카드 섞으러 가기</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-draw">
+  <div class="drawhead">
+    <div><h2 id="drawTitle">카드를 골라주세요</h2><p class="hint" id="drawHint" style="margin:4px 0 0"></p></div>
+    <div class="row"><button class="btn ghost sm" id="reShuffle" type="button">다시 섞기</button><button class="btn ghost sm" id="drawBack" type="button">질문 수정</button></div>
+  </div>
+  <div class="velvet">
+    <div class="slots" id="slots"></div>
+    <div class="deck" id="deck"></div>
+    <div class="row" id="drawDone" hidden style="justify-content:center;margin-top:20px"><button class="btn" id="goSend" type="button">이 카드로 신청서 쓰기</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-send">
+  <h2 style="font-size:clamp(26px,4vw,36px);margin-bottom:14px">신청서 확인</h2>
+  <div class="sendgrid">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between"><b id="sAlias"></b><span class="tag" id="sCat"></span></div>
+      <div class="qbox" id="sQ" style="margin:10px 0 16px"></div>
+      <div class="readout" id="sCards"></div>
+    </div>
+    <div class="panel">
+      <span class="l">상담 가능한 시간 (최소 1개)</span>
+      <div class="times">
+        <input type="datetime-local" id="t1" aria-label="희망 시간 1">
+        <input type="datetime-local" id="t2" aria-label="희망 시간 2">
+        <input type="datetime-local" id="t3" aria-label="희망 시간 3">
+      </div>
+      <div class="field"><label class="l" for="memo">상담사에게 한마디 <span class="hint">(선택)</span></label><textarea id="memo" maxlength="400" style="min-height:80px" placeholder="배경 상황이나 꼭 듣고 싶은 부분"></textarea></div>
+      <p class="hint" style="margin:14px 0">신청 기록은 지금 쓰는 이 브라우저에 연결돼요. 예약 확인과 채팅도 같은 기기, 같은 브라우저로 들어와 주세요.</p>
+      <div class="row" style="justify-content:space-between"><button class="btn ghost" id="sendBack" type="button">카드 다시 보기</button><button class="btn" id="submit" type="button">신청서 보내기</button></div>
+      <div id="sendErr" hidden style="margin-top:14px">
+        <p class="note bad" id="sendErrMsg"></p>
+        <pre class="copy" id="copyText"></pre>
+        <button class="btn ghost sm" id="copyBtn" type="button">내용 복사</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-status">
+  <div class="statgrid">
+    <div class="panel">
+      <p class="hint" style="margin:0" id="stAlias"></p>
+      <h2 id="stHead" style="font-size:clamp(26px,4vw,36px);margin-top:4px"></h2>
+      <div class="track" id="stTrack"><div>접수</div><div>예약 확정</div><div>상담</div><div>완료</div></div>
+      <div id="stBody"></div>
+      <div class="row" id="stActs" style="margin-top:18px"></div>
+    </div>
+    <div class="panel">
+      <span class="l">내 신청서</span>
+      <div class="qbox" id="stQ" style="margin-bottom:12px"></div>
+      <div class="readout" id="stCards"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-chat">
+  <div class="chat">
+    <div class="chathead">
+      <div class="who"><span class="dot" id="peerDot"></span><span id="peerName"></span><span class="hint" id="peerState"></span></div>
+      <div class="row"><button class="btn ghost sm" id="chatBack" type="button">나가기</button><button class="btn danger sm" id="chatEnd" type="button" hidden>상담 종료</button></div>
+    </div>
+    <div class="strip" id="chatCards"></div>
+    <div class="msgwrap"><div class="msgs" id="msgs" aria-live="polite"></div><div class="typing" id="typing"></div></div>
+    <div class="compose"><textarea id="msgIn" maxlength="1000" placeholder="메시지를 입력하세요" aria-label="메시지"></textarea><button class="btn" id="sendMsg" type="button" style="flex:none">보내기</button></div>
+  </div>
+</section>
+
+</div>
+</main>
+<script type="module" src="guest.js"></script>
+</body>
+</html>
