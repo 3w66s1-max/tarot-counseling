@@ -1,0 +1,4 @@
+# Netlify 배포 설정: 빌드 없이 docs 폴더를 그대로 올려요.
+[build]
+  publish = "docs"
+  command = ""
