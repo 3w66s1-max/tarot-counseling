@@ -61,6 +61,8 @@ pre.copy{white-space:pre-wrap;background:#1e0710;border:1px solid var(--line);bo
 <body>
 <header class="top band">
   <a class="brand" href="./"><svg class="moon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="#e9b949"/><circle cx="21" cy="12" r="11" fill="#2a0a14"/><circle cx="25" cy="24" r="1.6" fill="#ffd77a"/><circle cx="27" cy="6" r="1" fill="#ffd77a"/></svg><span id="siteTitle">달빛 타로 상담소</span></a>
+  <div class="row" id="userBox" hidden><span id="userNick" style="font-weight:700"></span><button class="btn ghost sm" id="logoutBtn" type="button">로그아웃</button></div>
+  <button class="btn ghost sm" id="loginTop" type="button" hidden>로그인</button>
 </header>
 
 <main class="band" style="padding-top:clamp(18px,3vw,36px)">
@@ -72,7 +74,7 @@ pre.copy{white-space:pre-wrap;background:#1e0710;border:1px solid var(--line);bo
     <div>
       <h1>질문 하나, 카드 몇 장,<br>그리고 조용한 대화</h1>
       <p id="homeNotice">마음속 질문을 적고 직접 카드를 뽑아 신청서를 보내 주세요. 상담사가 시간을 정해 알려드리면, 그 시간에 익명 채팅방이 열려요.</p>
-      <div class="row"><button class="btn" id="goAsk" type="button">상담 신청하기</button><span class="hint">로그인 없이, 닉네임만으로</span></div>
+      <div class="row"><button class="btn" id="goAsk" type="button">상담 신청하기</button><span class="hint">닉네임과 비밀번호만 있으면 돼요</span></div>
       <ol class="steps">
         <li><b>질문 쓰기</b>고민과 주제</li>
         <li><b>카드 뽑기</b>직접 골라요</li>
@@ -84,14 +86,30 @@ pre.copy{white-space:pre-wrap;background:#1e0710;border:1px solid var(--line);bo
   </div>
 </section>
 
+<section class="view" id="v-auth">
+  <div class="slip panel" style="max-width:480px">
+    <div class="chips" id="authTabs" style="margin-bottom:18px"><button type="button" class="chip on" data-m="up">처음이에요</button><button type="button" class="chip" data-m="in">이미 닉네임이 있어요</button></div>
+    <h2 id="authHead">닉네임 만들기</h2>
+    <p class="hint" id="authSub" style="margin:4px 0 0">상담사에게는 이 닉네임만 보여요. 실명이나 연락처는 필요 없어요.</p>
+    <form id="authForm" novalidate>
+      <div class="field">
+        <label class="l" for="nick">닉네임</label>
+        <div class="row" style="flex-wrap:nowrap"><input id="nick" maxlength="10" autocomplete="username" placeholder="2~10자"><button class="btn ghost sm" id="suggest" type="button" style="flex:none">추천받기</button></div>
+      </div>
+      <div class="field"><label class="l" for="pw">비밀번호</label><input id="pw" type="password" minlength="6" autocomplete="new-password" placeholder="6자 이상"></div>
+      <div class="field" id="pw2Wrap"><label class="l" for="pw2">비밀번호 확인</label><input id="pw2" type="password" autocomplete="new-password"></div>
+      <p class="note bad" id="authErr" hidden style="margin:16px 0 0"></p>
+      <div class="row" style="margin-top:20px;justify-content:space-between"><button class="btn ghost" id="authBack" type="button">처음으로</button><button class="btn" id="authGo" type="submit">시작하기</button></div>
+    </form>
+    <p class="hint" style="margin:16px 0 0">이메일을 받지 않아서 비밀번호를 잊으면 찾을 수 없어요. 잊어버리면 새 닉네임으로 다시 신청해 주세요.</p>
+  </div>
+</section>
+
 <section class="view" id="v-ask">
   <div class="slip panel">
     <h2>상담 신청서</h2>
     <p class="hint" style="margin:0">솔직하게 적을수록 리딩이 깊어져요. 상담사 외에는 아무도 볼 수 없어요.</p>
-    <div class="field">
-      <label class="l" for="alias">익명 닉네임</label>
-      <div class="row" style="flex-wrap:nowrap"><input id="alias" maxlength="20" autocomplete="off"><button class="btn ghost sm" id="reAlias" type="button" style="flex:none">다시 짓기</button></div>
-    </div>
+    <div class="field"><span class="l">닉네임</span><div class="qbox" id="askNick" style="padding:8px 13px"></div></div>
     <div class="field"><span class="l">주제</span><div class="chips" id="cats"></div></div>
     <div class="field">
       <label class="l" for="q">질문</label>
@@ -135,7 +153,7 @@ pre.copy{white-space:pre-wrap;background:#1e0710;border:1px solid var(--line);bo
         <input type="datetime-local" id="t3" aria-label="희망 시간 3">
       </div>
       <div class="field"><label class="l" for="memo">상담사에게 한마디 <span class="hint">(선택)</span></label><textarea id="memo" maxlength="400" style="min-height:80px" placeholder="배경 상황이나 꼭 듣고 싶은 부분"></textarea></div>
-      <p class="hint" style="margin:14px 0">신청 기록은 지금 쓰는 이 브라우저에 연결돼요. 예약 확인과 채팅도 같은 기기, 같은 브라우저로 들어와 주세요.</p>
+      <p class="hint" style="margin:14px 0">다른 기기에서도 같은 닉네임과 비밀번호로 로그인하면 예약 확인과 채팅을 할 수 있어요.</p>
       <div class="row" style="justify-content:space-between"><button class="btn ghost" id="sendBack" type="button">카드 다시 보기</button><button class="btn" id="submit" type="button">신청서 보내기</button></div>
       <div id="sendErr" hidden style="margin-top:14px">
         <p class="note bad" id="sendErrMsg"></p>

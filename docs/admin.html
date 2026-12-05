@@ -48,9 +48,16 @@
 <section class="view on" id="v-login">
   <div class="login panel">
     <div class="fan" id="loginFan"></div>
-    <h1>상담사 전용</h1>
-    <p class="hint" id="loginMsg">등록된 Google 계정으로 로그인해 주세요.</p>
-    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="login" type="button">Google로 로그인</button><button class="btn ghost" id="logout2" type="button" hidden>다른 계정으로</button></div>
+    <h1 id="loginHead">상담사 전용</h1>
+    <p class="hint" id="loginMsg">상담사 닉네임과 비밀번호로 로그인해 주세요.</p>
+    <form id="loginForm" novalidate style="text-align:left" hidden>
+      <div class="field"><label class="l" for="aNick">상담사 닉네임</label><input id="aNick" maxlength="10" autocomplete="username" placeholder="2~10자"></div>
+      <div class="field"><label class="l" for="aPw">비밀번호</label><input id="aPw" type="password" autocomplete="current-password" placeholder="6자 이상"></div>
+      <div class="field" id="aPw2Wrap" hidden><label class="l" for="aPw2">비밀번호 확인</label><input id="aPw2" type="password" autocomplete="new-password"></div>
+      <p class="note bad" id="loginErr" hidden style="margin:16px 0 0"></p>
+      <div class="row" style="justify-content:center;margin-top:20px"><button class="btn" id="login" type="submit">로그인</button></div>
+    </form>
+    <div class="row" style="justify-content:center;margin-top:16px"><button class="btn ghost" id="logout2" type="button" hidden>로그아웃하고 다른 계정으로</button></div>
   </div>
 </section>
 

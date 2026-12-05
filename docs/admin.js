@@ -1,6 +1,6 @@
 // 상담사(관리자) 페이지
-import { configured, auth, db, isAdminUser, adminEmail, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut,
-  doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, getDocs, writeBatch } from "./fb.js";
+import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem, cleanNick, signUpNick, signInNick, authError,
+  doc, getDoc, setDoc, onSnapshot, collection, getDocs, writeBatch } from "./fb.js";
 import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
@@ -11,15 +11,44 @@ function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.
 function note(msg){ $("topNote").textContent = msg || ""; $("topNote").hidden = !msg; }
 $("loginFan").innerHTML = [17, 18, 19].map(i => faceHTML(i, false)).join("");
 
-/* ---- 로그인 ---- */
-$("login").onclick = async () => {
-  const p = new GoogleAuthProvider();
-  try { await signInWithPopup(auth, p); }
-  catch (e) {
-    if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) signInWithRedirect(auth, p);
-    else if (e && e.code !== "auth/popup-closed-by-user") $("loginMsg").textContent = "로그인하지 못했어요. (" + (e.code || "오류") + ")";
+/* ---- 로그인 ----
+   상담사 계정은 처음 한 번 이 화면에서 만들어요. 만든 계정이 config/admin에 기록되고,
+   그 뒤로는 아무도 상담사로 등록할 수 없어요. */
+let adminUid = null, setupMode = false;
+function loginErr(m){ $("loginErr").textContent = m; $("loginErr").hidden = !m; }
+function renderLogin(user){
+  show("v-login"); $("topActs").hidden = true; loginErr("");
+  const isGuest = !!user;
+  $("loginForm").hidden = isGuest; $("logout2").hidden = !isGuest;
+  if (isGuest){
+    $("loginHead").textContent = "상담사 계정이 아니에요";
+    $("loginMsg").textContent = `지금 '${nickOf(user) || "손님"}' 닉네임으로 로그인돼 있어요. 상담사 닉네임으로 다시 로그인해 주세요.`;
+    return;
   }
-};
+  setupMode = adminUid === null;
+  $("loginHead").textContent = setupMode ? "상담사 계정 만들기" : "상담사 전용";
+  $("loginMsg").textContent = setupMode ? "처음 한 번만 해요. 여기서 만든 닉네임이 상담사 계정이 되고, 그 뒤로는 다른 사람이 상담사로 등록할 수 없어요." : "상담사 닉네임과 비밀번호로 로그인해 주세요.";
+  $("aPw2Wrap").hidden = !setupMode;
+  $("aPw").autocomplete = setupMode ? "new-password" : "current-password";
+  $("login").textContent = setupMode ? "상담사 계정 만들기" : "로그인";
+}
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const n = cleanNick($("aNick").value), pw = $("aPw").value;
+  const p = nickProblem(n); if (p) return loginErr(p);
+  if (pw.length < 6) return loginErr("비밀번호는 6자 이상으로 해 주세요.");
+  if (setupMode && pw !== $("aPw2").value) return loginErr("비밀번호 확인이 달라요.");
+  $("login").disabled = true; loginErr("");
+  try {
+    if (setupMode){
+      const u = await signUpNick(n, pw);
+      await setDoc(doc(db, "config", "admin"), { uid: u.uid, at: Date.now() });
+    } else await signInNick(n, pw);
+    $("aPw").value = ""; $("aPw2").value = "";
+  } catch (x) {
+    loginErr(x && x.code && String(x.code).startsWith("auth/") ? authError(x) : "상담사 등록에 실패했어요. 이미 다른 계정이 상담사로 등록돼 있을 수 있어요.");
+  } finally { $("login").disabled = false; }
+});
 const doLogout = () => { closeChat(); signOut(auth); };
 $("logout").onclick = doLogout; $("logout2").onclick = doLogout;
 
@@ -151,14 +180,17 @@ function start(){
 setInterval(() => { if (view === "v-admin") renderAdmin(); if (view === "v-detail") renderDetail(false); }, 30000);
 
 if (!configured){
-  note("아직 Firebase 설정이 안 됐어요. config.js에 프로젝트 정보와 상담사 이메일을 넣어 주세요.");
-  $("login").disabled = true;
+  note("아직 Firebase 설정이 안 됐어요. docs/config.js에 Firebase 프로젝트 정보를 넣어 주세요.");
+  $("loginForm").hidden = false; $("login").disabled = true;
 } else {
-  onAuthStateChanged(auth, user => {
-    closeChat();
-    if (isAdminUser(user)){ $("topActs").hidden = false; syncNotifyBtn(); start(); return; }
-    stop(); $("topActs").hidden = true; show("v-login");
-    if (user && !user.isAnonymous){ $("loginMsg").textContent = `${user.email || "이 계정"}은 상담사 계정이 아니에요. config.js와 firestore.rules에 적은 이메일(${adminEmail})로 로그인해 주세요.`; $("logout2").hidden = false; $("login").hidden = true; }
-    else { $("loginMsg").textContent = "등록된 Google 계정으로 로그인해 주세요."; $("logout2").hidden = true; $("login").hidden = false; }
-  });
+  let curUser = null, adminKnown = false;
+  const decide = () => {
+    if (!adminKnown) return;
+    if (curUser && adminUid && curUser.uid === adminUid){ if (view === "v-login"){ $("topActs").hidden = false; syncNotifyBtn(); start(); } return; }
+    if (curUser && adminUid === null && setupMode) return; // 방금 가입한 직후, 등록을 마치는 중
+    closeChat(); stop(); renderLogin(curUser);
+  };
+  onSnapshot(doc(db, "config", "admin"), s => { adminUid = s.exists() ? String(s.data().uid || "") || null : null; adminKnown = true; decide(); },
+    () => { adminKnown = true; note("상담소 정보를 불러오지 못했어요. Firestore 규칙을 게시했는지 확인해 주세요."); decide(); });
+  onAuthStateChanged(auth, user => { curUser = user; if (!user) view = "v-login"; decide(); });
 }

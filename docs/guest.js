@@ -1,38 +1,68 @@
 // 손님 페이지
-import { configured, auth, db, signInAnonymously, onAuthStateChanged, doc, setDoc, deleteDoc, onSnapshot } from "./fb.js";
+import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem, cleanNick, signUpNick, signInNick, authError, doc, setDoc, deleteDoc, onSnapshot } from "./fb.js";
 import { $, esc, card, SPREADS, CATS, newAlias, rid, when, localInput, parseLocal, until, faceHTML, backHTML, readoutHTML, cleanCards, statusOf, liveish } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
-let uid = null, cfg = { title: "달빛 타로 상담소", reader: "상담사", notice: "" };
-let myReq = null, myBk = null, draft = null, view = "v-home", loaded = false;
+let uid = null, nick = "", cfg = { title: "달빛 타로 상담소", reader: "상담사", notice: "" };
+let myReq = null, myBk = null, draft = null, view = "v-home", authReady = false, afterAuth = null, unsubs = [];
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
 function note(msg){ $("topNote").textContent = msg || ""; $("topNote").hidden = !msg; }
 
 $("heroFan").innerHTML = backHTML() + faceHTML(17, false) + backHTML();
 
+/* ---- 로그인·가입 ---- */
+let authMode = "up";
+function setAuthMode(m){
+  authMode = m;
+  [...$("authTabs").children].forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  $("authHead").textContent = m === "up" ? "닉네임 만들기" : "다시 오셨네요";
+  $("authSub").textContent = m === "up" ? "상담사에게는 이 닉네임만 보여요. 실명이나 연락처는 필요 없어요." : "만들었던 닉네임과 비밀번호를 입력해 주세요.";
+  $("pw2Wrap").hidden = m !== "up"; $("suggest").hidden = m !== "up";
+  $("pw").autocomplete = m === "up" ? "new-password" : "current-password";
+  $("authGo").textContent = m === "up" ? "시작하기" : "로그인";
+  $("authErr").hidden = true;
+}
+function needLogin(next){ afterAuth = next; setAuthMode("up"); show("v-auth"); setTimeout(() => $("nick").focus(), 50); }
+$("authTabs").addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b) setAuthMode(b.dataset.m); });
+$("suggest").onclick = () => { $("nick").value = newAlias().replace(/ \d+$/, "").slice(0, 10); };
+$("authBack").onclick = () => { afterAuth = null; show("v-home"); };
+$("loginTop").onclick = () => { needLogin(null); setAuthMode("in"); };
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const n = cleanNick($("nick").value), pw = $("pw").value, err = m => { $("authErr").textContent = m; $("authErr").hidden = false; };
+  const p = nickProblem(n); if (p) return err(p);
+  if (pw.length < 6) return err("비밀번호는 6자 이상으로 해 주세요.");
+  if (authMode === "up" && pw !== $("pw2").value) return err("비밀번호 확인이 달라요.");
+  if (!configured) return err("상담소가 아직 준비 중이에요. 조금 뒤에 다시 와 주세요.");
+  $("authGo").disabled = true;
+  try { if (authMode === "up") await signUpNick(n, pw); else await signInNick(n, pw); $("pw").value = ""; $("pw2").value = ""; }
+  catch (x) { err(authError(x)); }
+  finally { $("authGo").disabled = false; }
+});
+$("logoutBtn").onclick = () => { closeChat(); signOut(auth); };
+
 /* ---- 신청서 작성 ---- */
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem("tarotDraft") || "{}") || {}; } catch (e) {}
-function saveLocal(){ try { localStorage.setItem("tarotDraft", JSON.stringify({ alias: $("alias").value, q: $("q").value, cat: draft.cat, spread: draft.spread })); } catch (e) {} }
+function saveLocal(){ try { localStorage.setItem("tarotDraft", JSON.stringify({ q: $("q").value, cat: draft.cat, spread: draft.spread })); } catch (e) {} }
 function startDraft(){
-  draft = { alias: saved.alias || newAlias(), cat: saved.cat || "연애", q: saved.q || "", spread: saved.spread || "three", deck: [], picks: [] };
-  $("alias").value = draft.alias; $("q").value = draft.q; $("qCount").textContent = draft.q.length;
+  draft = { cat: saved.cat || "연애", q: saved.q || "", spread: saved.spread || "three", deck: [], picks: [] };
+  $("q").value = draft.q; $("qCount").textContent = draft.q.length;
   renderAsk();
 }
+function goAsk(){ if (!uid){ needLogin(goAsk); return; } if (myReq){ home(); return; } if (!draft) startDraft(); $("askNick").textContent = nick; show("v-ask"); }
 function renderAsk(){
   $("cats").innerHTML = CATS.map(c => `<button type="button" class="chip${c === draft.cat ? " on" : ""}" data-c="${c}">${c}</button>`).join("");
   $("spreads").innerHTML = Object.entries(SPREADS).map(([k, s]) => `<button type="button" class="sp${k === draft.spread ? " on" : ""}" data-s="${k}"><span class="dots">${s.pos.map(() => "<i></i>").join("")}</span><b>${s.n}</b><span>${s.d}</span></button>`).join("");
 }
 $("cats").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; draft.cat = b.dataset.c; renderAsk(); saveLocal(); });
 $("spreads").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; draft.spread = b.dataset.s; renderAsk(); saveLocal(); });
-$("reAlias").onclick = () => { $("alias").value = newAlias(); saveLocal(); };
 $("q").addEventListener("input", () => { $("qCount").textContent = $("q").value.length; saveLocal(); });
-$("alias").addEventListener("input", saveLocal);
-$("goAsk").onclick = () => { if (!draft) startDraft(); show("v-ask"); };
+$("goAsk").onclick = goAsk;
 $("askBack").onclick = () => home();
 $("goDraw").onclick = () => {
-  draft.alias = $("alias").value.trim() || newAlias(); draft.q = $("q").value.trim();
+  draft.q = $("q").value.trim();
   if (draft.q.length < 5){ $("askErr").textContent = "질문을 조금 더 자세히 적어 주세요 (5자 이상)."; $("askErr").hidden = false; return; }
   $("askErr").hidden = true; shuffle(); show("v-draw");
 };
@@ -69,7 +99,7 @@ $("goSend").onclick = () => { renderSend(); show("v-send"); };
 
 /* ---- 신청서 보내기 ---- */
 function renderSend(){
-  $("sAlias").textContent = draft.alias; $("sCat").textContent = draft.cat; $("sQ").textContent = draft.q;
+  $("sAlias").textContent = nick; $("sCat").textContent = draft.cat; $("sQ").textContent = draft.q;
   $("sCards").innerHTML = readoutHTML(draft.picks, draft.spread, false);
   const min = localInput(Date.now()); ["t1", "t2", "t3"].forEach(id => $(id).min = min);
   $("sendErr").hidden = true;
@@ -77,7 +107,7 @@ function renderSend(){
 function copyTextOf(){
   const pos = SPREADS[draft.spread].pos;
   const times = ["t1", "t2", "t3"].map(id => parseLocal($(id).value)).filter(Boolean).map(when);
-  return `[타로 상담 신청]\n닉네임: ${draft.alias}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name} ${x.r ? "역방향" : "정방향"}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
+  return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name} ${x.r ? "역방향" : "정방향"}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
 }
 function sendFail(msg, noCopy){ $("sendErrMsg").textContent = msg; $("copyText").textContent = copyTextOf(); $("copyText").hidden = !!noCopy; $("copyBtn").hidden = !!noCopy; $("sendErr").hidden = false; }
 $("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("copyText").textContent); $("copyBtn").textContent = "복사했어요"; } catch (e) { $("copyBtn").textContent = "길게 눌러 직접 복사해 주세요"; } };
@@ -85,8 +115,8 @@ $("sendBack").onclick = () => show("v-draw");
 $("submit").onclick = async () => {
   const times = [...new Set(["t1", "t2", "t3"].map(id => parseLocal($(id).value)).filter(t => t && t > Date.now() - 60000))].sort((a, b) => a - b);
   if (!times.length){ sendFail("상담 가능한 시간을 하나 이상 골라 주세요.", true); return; }
-  if (!uid){ sendFail("상담소 서버에 연결되지 않았어요. 아래 내용을 복사해 상담사에게 직접 보내도 돼요."); return; }
-  const data = { rid: rid(), alias: draft.alias.slice(0, 20), cat: draft.cat, q: draft.q.slice(0, 800), spread: draft.spread, cards: draft.picks.map(x => ({ i: x.i, r: x.r })), times, memo: $("memo").value.trim().slice(0, 400), at: Date.now() };
+  if (!uid){ needLogin(() => { renderSend(); show("v-send"); }); return; }
+  const data = { rid: rid(), alias: nick.slice(0, 20), cat: draft.cat, q: draft.q.slice(0, 800), spread: draft.spread, cards: draft.picks.map(x => ({ i: x.i, r: x.r })), times, memo: $("memo").value.trim().slice(0, 400), at: Date.now() };
   $("submit").disabled = true; $("submit").textContent = "보내는 중…";
   try {
     await setDoc(doc(db, "requests", uid), data);
@@ -102,7 +132,7 @@ function home(){ if (myReq){ renderStatus(); show("v-status"); } else show("v-ho
 function renderStatus(){
   if (!myReq) return;
   const st = statusOf(myReq, myBk), bk = myBk && myBk.rid === myReq.rid ? myBk : null, live = liveish(bk);
-  $("stAlias").textContent = myReq.alias + " 님의 신청서";
+  $("stAlias").textContent = (myReq.alias || nick) + " 님의 신청서";
   const steps = st === "scheduled" ? (live ? 3 : 2) : st === "done" ? 4 : 1;
   [...$("stTrack").children].forEach((d, k) => d.classList.toggle("on", k < steps));
   let head = "", body = "", acts = "";
@@ -117,7 +147,7 @@ let cancelArmed = false;
 $("stActs").addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
   if (a === "enter" || a === "log"){ openChat({ uid, role: "guest", req: myReq, peerName: cfg.reader || "상담사", readonly: a === "log" }); show("v-chat"); }
-  else if (a === "new"){ startDraft(); show("v-ask"); }
+  else if (a === "new"){ startDraft(); $("askNick").textContent = nick; show("v-ask"); }
   else if (a === "cancel"){
     if (!cancelArmed){ cancelArmed = true; b.textContent = "한 번 더 누르면 취소돼요"; setTimeout(() => { cancelArmed = false; if (b.isConnected) b.textContent = "신청 취소"; }, 4000); return; }
     cancelArmed = false;
@@ -133,25 +163,33 @@ function applyCfg(){
 }
 setInterval(() => { if (view === "v-status") renderStatus(); }, 30000);
 
+function stopUser(){ unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = []; uid = null; nick = ""; myReq = null; myBk = null; }
 if (!configured){
-  note("아직 Firebase 설정이 안 됐어요. config.js에 프로젝트 정보를 넣어 주세요. (카드 뽑기는 미리 해볼 수 있어요)");
+  note("상담소가 아직 준비 중이에요. (상담사: docs/config.js에 Firebase 정보를 넣어 주세요)");
 } else {
   onSnapshot(doc(db, "config", "site"), s => {
     if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "달빛 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; }
     applyCfg();
   }, () => {});
-  const slow = setTimeout(() => { if (!loaded) note("상담소에 연결하는 데 시간이 걸리고 있어요. 인터넷 연결을 확인해 주세요."); }, 10000);
   onAuthStateChanged(auth, user => {
-    if (!user){ signInAnonymously(auth).catch(() => note("상담소에 접속하지 못했어요. 잠시 후 새로고침해 주세요.")); return; }
+    authReady = true;
+    $("userBox").hidden = !user; $("loginTop").hidden = !!user;
+    if (!user){
+      closeChat(); stopUser();
+      if (view !== "v-auth" && view !== "v-ask" && view !== "v-draw") show("v-home");
+      return;
+    }
     if (uid === user.uid) return;
-    uid = user.uid;
-    onSnapshot(doc(db, "requests", uid), s => {
-      myReq = s.exists() ? s.data() : null; loaded = true; clearTimeout(slow); note("");
+    stopUser(); uid = user.uid; nick = nickOf(user) || "손님"; $("userNick").textContent = nick;
+    let first = true;
+    unsubs.push(onSnapshot(doc(db, "requests", uid), s => {
+      myReq = s.exists() ? s.data() : null;
+      if (first){ first = false; if (view === "v-auth"){ const f = afterAuth; afterAuth = null; if (f) f(); else home(); return; } }
       if (view === "v-home" || view === "v-status") home();
-    }, () => { loaded = true; clearTimeout(slow); });
-    onSnapshot(doc(db, "bookings", uid), s => {
+    }, () => {}));
+    unsubs.push(onSnapshot(doc(db, "bookings", uid), s => {
       myBk = s.exists() ? s.data() : null;
       if (view === "v-status") renderStatus();
-    }, () => {});
+    }, () => {}));
   });
 }
