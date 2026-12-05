@@ -58,9 +58,10 @@ export function card(i){
   return{name:s.k+" "+RANKN[r],en:"",gl:s.g+VS,num:RANKS[r],c:s.c,up:s.m[r][0],theme:s.th,major:false};
 }
 export const SPREADS={
-  one:{n:"원 카드",d:"지금 필요한 한 마디",pos:["오늘의 메시지"]},
-  three:{n:"쓰리 카드",d:"과거·현재·미래의 흐름",pos:["과거","현재","미래"]},
-  five:{n:"파이브 카드",d:"고민을 깊게 들여다보기",pos:["현재 상황","원인","숨은 영향","조언","결과"]}};
+  // 자리 이름(과거·현재·미래 등)은 쓰지 않아요. pos는 장수만 나타내요.
+  one:{n:"1장 뽑기",d:"가볍게 한 장",pos:[""]},
+  three:{n:"3장 뽑기",d:"기본으로 세 장",pos:["","",""]},
+  five:{n:"5장 뽑기",d:"깊게 다섯 장",pos:["","","","",""]}};
 export const CATS=["연애","일·진로","학업","금전","인간관계","건강·마음","기타"];
 const ADJ=["보랏빛","새벽의","달빛","별빛","조용한","은빛","푸른","따뜻한","안개 속","반짝이는","수줍은","느긋한"];
 const NOUN=["여우","고양이","올빼미","사슴","토끼","고래","나비","늑대","까마귀","곰","수달","두더지"];
@@ -84,9 +85,9 @@ export function faceHTML(i){const c=card(i);return`<div class="tc"><img src="${c
 export const backHTML=()=>`<span class="tc back"></span>`;
 export function readoutHTML(cards,spread,full){
   const pos=(SPREADS[spread]||SPREADS.three).pos;
-  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i)}<div><div class="pos">${esc(pos[k]||"")}</div><b>${esc(c.name)}</b>${c.en?` <span class="tag">${esc(c.en)}</span>`:""}${full?`<div class="kw">${esc(c.up)}</div>${c.theme?`<div class="kw" style="opacity:.75">${esc(c.theme)}</div>`:""}`:""}</div></div>`}).join("");
+  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i)}<div>${pos[k]?`<div class="pos">${esc(pos[k])}</div>`:""}<b>${esc(c.name)}</b>${c.en?` <span class="tag">${esc(c.en)}</span>`:""}${full?`<div class="kw">${esc(c.up)}</div>${c.theme?`<div class="kw" style="opacity:.75">${esc(c.theme)}</div>`:""}`:""}</div></div>`}).join("");
 }
-export function spreadHTML(cards,spread){const pos=(SPREADS[spread]||SPREADS.three).pos;return cards.map((x,k)=>`<div class="slot">${faceHTML(x.i)}<small>${esc(pos[k]||"")}</small></div>`).join("")}
+export function spreadHTML(cards,spread){const pos=(SPREADS[spread]||SPREADS.three).pos;return cards.map((x,k)=>`<div class="slot">${faceHTML(x.i)}${pos[k]?`<small>${esc(pos[k])}</small>`:""}</div>`).join("")}
 export function cleanCards(a){return Array.isArray(a)?a.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<78).map(x=>({i:x.i,r:false})).slice(0,5):[]}
 
 export const ST_LABEL={pending:"대기",scheduled:"예약 확정",live:"상담 시간",done:"완료",declined:"거절"};

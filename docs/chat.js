@@ -1,6 +1,6 @@
 // 익명 채팅 (손님·상담사 공통). 메시지는 chats/{손님uid}/messages, 접속 상태는 rooms/{손님uid}
 import { db, collection, query, orderBy, onSnapshot, addDoc, serverTimestamp, doc, setDoc } from "./fb.js";
-import { $, esc, fmtT, faceHTML, cleanCards, SPREADS } from "./tarot.js";
+import { $, esc, fmtT, faceHTML, cleanCards, SPREADS, card } from "./tarot.js";
 
 let cur = null;
 const ONLINE_MS = 70000;
@@ -12,7 +12,7 @@ export function openChat(o){
   const me = o.role === "guest" ? "guest" : "reader";
   $("peerName").textContent = o.peerName;
   const pos = (SPREADS[o.req.spread] || SPREADS.three).pos;
-  $("chatCards").innerHTML = cleanCards(o.req.cards).map((x, k) => `<div class="mini">${faceHTML(x.i)}<small>${esc(pos[k] || "")}</small></div>`).join("") + `<div class="qmini">${esc(o.req.q)}</div>`;
+  $("chatCards").innerHTML = cleanCards(o.req.cards).map((x, k) => `<div class="mini">${faceHTML(x.i)}<small>${esc(card(x.i).name)}</small></div>`).join("") + `<div class="qmini">${esc(o.req.q)}</div>`;
   $("chatEnd").hidden = o.role !== "reader" || !!o.readonly;
   $("msgIn").disabled = !!o.readonly; $("sendMsg").disabled = !!o.readonly;
   $("msgIn").placeholder = o.readonly ? "종료된 상담이에요" : "메시지를 입력하세요";

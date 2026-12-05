@@ -79,8 +79,8 @@ function renderDraw(anim){
   $("drawHint").textContent = left ? "78장을 전부 펼쳐 놨어요. 질문을 떠올리며 끌리는 카드를 누르세요." : "마음에 걸리면 다시 섞을 수 있어요.";
   $("slots").innerHTML = sp.pos.map((p, k) => {
     const x = draft.picks[k];
-    if (!x) return `<div class="slot"><div class="empty"></div><small>${p}</small></div>`;
-    return `<div class="slot flip"><div class="in">${faceHTML(x.i, x.r)}</div><span class="cap">${esc(card(x.i).name)}</span><small>${p}</small></div>`;
+    if (!x) return `<div class="slot"><div class="empty"></div></div>`;
+    return `<div class="slot flip"><div class="in">${faceHTML(x.i, x.r)}</div><span class="cap">${esc(card(x.i).name)}</span></div>`;
   }).join("");
   const used = new Set(draft.picks.map(x => x.j)), deck = $("deck");
   deck.innerHTML = draft.deck.map((_, j) => `<button type="button" data-j="${j}" aria-label="카드 ${j + 1}" class="${used.has(j) ? "gone" : ""}" style="--dx:${Math.round(Math.random() * 16 - 8)}px;--dr:${Math.round(Math.random() * 12 - 6)}deg">${backHTML()}</button>`).join("");
@@ -107,9 +107,8 @@ function renderSend(){
   $("sendErr").hidden = true;
 }
 function copyTextOf(){
-  const pos = SPREADS[draft.spread].pos;
   const times = pickedTimes().map(when);
-  return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
+  return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map(x => `- ${card(x.i).name}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
 }
 function pickedTimes(){ return [...new Set([1, 2, 3].map(k => joinDT($("d" + k).value, $("h" + k).value)).filter(Boolean))].sort((a, b) => a - b); }
 [1, 2, 3].forEach(k => $("d" + k).addEventListener("change", () => syncPast($("d" + k), $("h" + k))));
