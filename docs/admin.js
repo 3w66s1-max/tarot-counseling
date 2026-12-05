@@ -4,12 +4,12 @@ import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem,
 import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
-let reqs = {}, bks = {}, cfg = { title: "달빛 타로 상담소", reader: "상담사", notice: "" };
+let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "" };
 let view = "v-login", filter = "pending", detailUid = null, unsubs = [], firstLoad = true;
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
 function note(msg){ $("topNote").textContent = msg || ""; $("topNote").hidden = !msg; }
-$("loginFan").innerHTML = [17, 18, 19].map(i => faceHTML(i, false)).join("");
+$("loginFan").innerHTML = [17, 18, 19].map(i => faceHTML(i)).join("");
 
 /* ---- 로그인 ----
    상담사 계정은 처음 한 번 이 화면에서 만들어요. 만든 계정이 config/admin에 기록되고,
@@ -64,7 +64,7 @@ function renderAdmin(){
   const all = rows(), cnt = { pending: 0, scheduled: 0, done: 0, all: all.length };
   all.forEach(x => { if (x.st === "pending") cnt.pending++; else if (x.st === "scheduled" || x.st === "live") cnt.scheduled++; else cnt.done++; });
   $("pendBadge").textContent = cnt.pending; $("pendBadge").hidden = !cnt.pending;
-  document.title = (cnt.pending ? `(${cnt.pending}) ` : "") + "상담사 대시보드";
+  document.title = (cnt.pending ? `(${cnt.pending}) ` : "") + "상담사 사무실";
   const F = [["pending", "대기"], ["scheduled", "예약"], ["done", "완료·거절"], ["all", "전체"]];
   $("filters").innerHTML = F.map(([k, l]) => `<button type="button" class="chip${filter === k ? " on" : ""}" data-f="${k}">${l} ${cnt[k]}</button>`).join("");
   const list = all.filter(x => filter === "all" || (filter === "pending" && x.st === "pending") || (filter === "scheduled" && (x.st === "scheduled" || x.st === "live")) || (filter === "done" && (x.st === "done" || x.st === "declined")));
@@ -72,7 +72,7 @@ function renderAdmin(){
   $("list").innerHTML = list.length ? list.map(x => {
     const cs = cleanCards(x.r.cards);
     const sub = x.st === "pending" ? ago(x.r.at || 0) + " 신청" : x.bk && x.bk.slot ? when(x.bk.slot) + (x.st === "scheduled" ? " · " + until(x.bk.slot) : "") : "";
-    return `<button type="button" class="item" data-u="${esc(x.u)}"><span><span class="t">${esc(x.r.alias || "익명")}</span> <span class="tag">${esc(x.r.cat || "")}</span> <span class="hint">${esc(sub)}</span></span><span class="st ${x.st}">${ST_LABEL[x.st]}</span><span class="qx">${esc(x.r.q || "")}</span><span class="minis">${cs.map(c => faceHTML(c.i, c.r)).join("")}</span></button>`;
+    return `<button type="button" class="item" data-u="${esc(x.u)}"><span><span class="t">${esc(x.r.alias || "익명")}</span> <span class="tag">${esc(x.r.cat || "")}</span> <span class="hint">${esc(sub)}</span></span><span class="st ${x.st}">${ST_LABEL[x.st]}</span><span class="qx">${esc(x.r.q || "")}</span><span class="minis">${cs.map(c => faceHTML(c.i)).join("")}</span></button>`;
   }).join("") : `<div class="empty-state panel">${filter === "pending" ? "새 신청서가 없어요. 손님 페이지 주소를 친구들에게 보내면 여기에 쌓여요." : "이 목록은 비어 있어요."}</div>`;
 }
 $("filters").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; renderAdmin(); });
@@ -81,7 +81,7 @@ $("list").addEventListener("click", e => { const b = e.target.closest("[data-u]"
 /* ---- 설정 ---- */
 $("openSettings").onclick = () => { const s = $("settings"); s.hidden = !s.hidden; $("cfTitle").value = cfg.title; $("cfReader").value = cfg.reader; $("cfNotice").value = cfg.notice; $("cfMsg").textContent = ""; };
 $("cfSave").onclick = async () => {
-  const c = { title: $("cfTitle").value.trim().slice(0, 30) || "달빛 타로 상담소", reader: $("cfReader").value.trim().slice(0, 20) || "상담사", notice: $("cfNotice").value.trim().slice(0, 300) };
+  const c = { title: $("cfTitle").value.trim().slice(0, 30) || "제일 타로 상담소", reader: $("cfReader").value.trim().slice(0, 20) || "상담사", notice: $("cfNotice").value.trim().slice(0, 300) };
   try { await setDoc(doc(db, "config", "site"), c); $("cfMsg").textContent = "저장했어요"; } catch (e) { $("cfMsg").textContent = "저장하지 못했어요"; }
 };
 
@@ -179,7 +179,7 @@ function listen(ref, onData, label){
 }
 function start(){
   stop();
-  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "달빛 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; } }, "상담소 설정");
+  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; } }, "상담소 설정");
   listen(collection(db, "requests"), s => {
     if (!firstLoad) s.docChanges().forEach(c => { if (c.type === "added" || (c.type === "modified" && reqs[c.doc.id] && reqs[c.doc.id].rid !== c.doc.data().rid)) notify("새 상담 신청", (c.doc.data().alias || "익명") + " · " + (c.doc.data().cat || "")); });
     firstLoad = false;

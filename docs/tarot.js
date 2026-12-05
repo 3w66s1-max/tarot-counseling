@@ -41,10 +41,21 @@ const SUITS=[
 ["배움, 새 계획, 성실함","게으름, 미루기, 비현실적 계획"],["꾸준함, 책임감, 신중함","지루함, 정체, 게으름"],["실용성, 돌봄, 풍요","일과 삶의 불균형, 소유욕, 걱정"],["성공, 안정, 재정 능력","물질주의, 고집, 탐욕"]]}];
 const VS="︎";
 
+// 카드 그림: 라이더-웨이트-스미스 원본(1909, 퍼블릭 도메인) — 위키미디어 공용에서 불러와요.
+const FP = "https://commons.wikimedia.org/wiki/Special:FilePath/";
+const MAJF = ["00_Fool","01_Magician","02_High_Priestess","03_Empress","04_Emperor","05_Hierophant","06_Lovers","07_Chariot","08_Strength","09_Hermit","10_Wheel_of_Fortune","11_Justice","12_Hanged_Man","13_Death","14_Temperance","15_Devil","16_Tower","17_Star","18_Moon","19_Sun","20_Judgement","21_World"];
+const SUITF = ["Wands","Cups","Swords","Pents"];
+function imgFile(i){
+  if (i < 22) return "RWS_Tarot_" + MAJF[i] + ".jpg";
+  const s = Math.floor((i - 22) / 14), r = (i - 22) % 14;
+  if (s === 0 && r === 8) return "Tarot_Nine_of_Wands.jpg";
+  return SUITF[s] + String(r + 1).padStart(2, "0") + ".jpg";
+}
+export const cardImg = i => FP + imgFile(i) + "?width=360";
 export function card(i){
-  if(i<22){const m=MAJ[i];return{name:m[0],en:m[1],gl:m[2]+VS,num:ROMAN[i],c:MAJC[i],up:m[3],rev:m[4],major:true}}
+  if(i<22){const m=MAJ[i];return{name:m[0],en:m[1],gl:m[2]+VS,num:ROMAN[i],c:MAJC[i],up:m[3],major:true}}
   const s=SUITS[Math.floor((i-22)/14)],r=(i-22)%14;
-  return{name:s.k+" "+RANKN[r],en:"",gl:s.g+VS,num:RANKS[r],c:s.c,up:s.m[r][0],rev:s.m[r][1],theme:s.th,major:false};
+  return{name:s.k+" "+RANKN[r],en:"",gl:s.g+VS,num:RANKS[r],c:s.c,up:s.m[r][0],theme:s.th,major:false};
 }
 export const SPREADS={
   one:{n:"원 카드",d:"지금 필요한 한 마디",pos:["오늘의 메시지"]},
@@ -68,14 +79,15 @@ export const parseLocal=v=>{if(!v)return null;const t=new Date(v).getTime();retu
 export function until(ms){const d=ms-Date.now();if(d<=0)return"지금";const m=Math.round(d/60000);if(m<60)return m+"분 후";const h=Math.floor(m/60);if(h<48)return h+"시간 "+(m%60?m%60+"분 ":"")+"후";return Math.floor(h/24)+"일 후"}
 export function ago(ms){const m=Math.round((Date.now()-ms)/60000);if(m<1)return"방금";if(m<60)return m+"분 전";const h=Math.floor(m/60);if(h<24)return h+"시간 전";return Math.floor(h/24)+"일 전"}
 
-export function faceHTML(i,r){const c=card(i);return`<div class="tc" style="--c:${c.c}"><div class="face${r?" rev":""}"><b class="num">${c.num}</b><i class="gl">${c.gl}</i><span class="nm">${esc(c.name)}</span></div></div>`}
-export const backHTML=()=>`<div class="tc back"></div>`;
+// 역방향은 쓰지 않아요. 예전 신청서에 역방향 표시가 있어도 정방향으로 보여요.
+export function faceHTML(i){const c=card(i);return`<div class="tc"><img src="${cardImg(i)}" alt="${esc(c.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()"><div class="face" style="--c:${c.c}"><b class="num">${c.num}</b><i class="gl">${c.gl}</i><span class="nm">${esc(c.name)}</span></div></div>`}
+export const backHTML=()=>`<span class="tc back"></span>`;
 export function readoutHTML(cards,spread,full){
   const pos=(SPREADS[spread]||SPREADS.three).pos;
-  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i,x.r)}<div><div class="pos">${esc(pos[k]||"")}</div><b>${esc(c.name)}</b> <span class="tag${x.r?" r":""}">${x.r?"역방향":"정방향"}</span><div class="kw">${esc(x.r?c.rev:c.up)}</div>${full?`<div class="kw" style="opacity:.75">${x.r?"정방향":"역방향"}: ${esc(x.r?c.up:c.rev)}${c.theme?" · "+esc(c.theme):""}</div>`:""}</div></div>`}).join("");
+  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i)}<div><div class="pos">${esc(pos[k]||"")}</div><b>${esc(c.name)}</b>${c.en?` <span class="tag">${esc(c.en)}</span>`:""}<div class="kw">${esc(c.up)}</div>${full&&c.theme?`<div class="kw" style="opacity:.75">${esc(c.theme)}</div>`:""}</div></div>`}).join("");
 }
-export function spreadHTML(cards,spread){const pos=(SPREADS[spread]||SPREADS.three).pos;return cards.map((x,k)=>`<div class="slot">${faceHTML(x.i,x.r)}<small>${esc(pos[k]||"")}</small></div>`).join("")}
-export function cleanCards(a){return Array.isArray(a)?a.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<78).map(x=>({i:x.i,r:!!x.r})).slice(0,5):[]}
+export function spreadHTML(cards,spread){const pos=(SPREADS[spread]||SPREADS.three).pos;return cards.map((x,k)=>`<div class="slot">${faceHTML(x.i)}<small>${esc(pos[k]||"")}</small></div>`).join("")}
+export function cleanCards(a){return Array.isArray(a)?a.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<78).map(x=>({i:x.i,r:false})).slice(0,5):[]}
 
 export const ST_LABEL={pending:"대기",scheduled:"예약 확정",live:"상담 시간",done:"완료",declined:"거절"};
 export function statusOf(req,bk){if(!req)return null;if(bk&&bk.rid===req.rid)return bk.status;return"pending"}

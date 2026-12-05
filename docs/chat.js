@@ -12,7 +12,7 @@ export function openChat(o){
   const me = o.role === "guest" ? "guest" : "reader";
   $("peerName").textContent = o.peerName;
   const pos = (SPREADS[o.req.spread] || SPREADS.three).pos;
-  $("chatCards").innerHTML = cleanCards(o.req.cards).map((x, k) => `<div class="mini">${faceHTML(x.i, x.r)}<small>${esc(pos[k] || "")}</small></div>`).join("") + `<div class="qmini">${esc(o.req.q)}</div>`;
+  $("chatCards").innerHTML = cleanCards(o.req.cards).map((x, k) => `<div class="mini">${faceHTML(x.i)}<small>${esc(pos[k] || "")}</small></div>`).join("") + `<div class="qmini">${esc(o.req.q)}</div>`;
   $("chatEnd").hidden = o.role !== "reader" || !!o.readonly;
   $("msgIn").disabled = !!o.readonly; $("sendMsg").disabled = !!o.readonly;
   $("msgIn").placeholder = o.readonly ? "종료된 상담이에요" : "메시지를 입력하세요";

@@ -3,13 +3,12 @@ import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem,
 import { $, esc, card, SPREADS, CATS, newAlias, rid, when, localInput, parseLocal, until, faceHTML, backHTML, readoutHTML, cleanCards, statusOf, liveish } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
-let uid = null, nick = "", cfg = { title: "달빛 타로 상담소", reader: "상담사", notice: "" };
+let uid = null, nick = "", cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "" };
 let myReq = null, myBk = null, draft = null, view = "v-home", authReady = false, afterAuth = null, unsubs = [];
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
 function note(msg){ $("topNote").textContent = msg || ""; $("topNote").hidden = !msg; }
 
-$("heroFan").innerHTML = backHTML() + faceHTML(17, false) + backHTML();
 
 /* ---- 로그인·가입 ---- */
 let authMode = "up";
@@ -60,6 +59,7 @@ $("cats").addEventListener("click", e => { const b = e.target.closest("[data-c]"
 $("spreads").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (!b) return; draft.spread = b.dataset.s; renderAsk(); saveLocal(); });
 $("q").addEventListener("input", () => { $("qCount").textContent = $("q").value.length; saveLocal(); });
 $("goAsk").onclick = goAsk;
+document.querySelectorAll('[data-go="ask"]').forEach(b => b.addEventListener("click", goAsk));
 $("askBack").onclick = () => home();
 $("goDraw").onclick = () => {
   draft.q = $("q").value.trim();
@@ -75,15 +75,15 @@ function shuffle(){
 }
 function renderDraw(anim){
   const sp = SPREADS[draft.spread], left = sp.pos.length - draft.picks.length;
-  $("drawTitle").textContent = left ? `카드 ${left}장을 골라주세요` : "카드가 펼쳐졌어요";
+  $("drawTitle").textContent = left ? `카드 ${left}장을 골라 주세요` : "카드가 펼쳐졌어요";
   $("drawHint").textContent = left ? "질문을 마음속으로 떠올리며 끌리는 카드를 누르세요." : "마음에 걸리면 다시 섞을 수 있어요.";
   $("slots").innerHTML = sp.pos.map((p, k) => {
     const x = draft.picks[k];
     if (!x) return `<div class="slot"><div class="empty"></div><small>${p}</small></div>`;
-    return `<div class="slot flip"><div class="in">${faceHTML(x.i, x.r)}</div><span class="cap">${esc(card(x.i).name)}${x.r ? " (역)" : ""}</span><small>${p}</small></div>`;
+    return `<div class="slot flip"><div class="in">${faceHTML(x.i, x.r)}</div><span class="cap">${esc(card(x.i).name)}</span><small>${p}</small></div>`;
   }).join("");
   const used = new Set(draft.picks.map(x => x.j)), deck = $("deck");
-  deck.innerHTML = draft.deck.slice(0, 22).map((_, j) => `<button type="button" data-j="${j}" aria-label="카드 ${j + 1}" class="${used.has(j) ? "gone" : ""}" style="--dx:${Math.round(Math.random() * 30 - 15)}px;--dr:${Math.round(Math.random() * 16 - 8)}deg"><span class="back"></span></button>`).join("");
+  deck.innerHTML = draft.deck.slice(0, 22).map((_, j) => `<button type="button" data-j="${j}" aria-label="카드 ${j + 1}" class="${used.has(j) ? "gone" : ""}" style="--dx:${Math.round(Math.random() * 30 - 15)}px;--dr:${Math.round(Math.random() * 16 - 8)}deg">${backHTML()}</button>`).join("");
   deck.classList.remove("shuf"); if (anim){ void deck.offsetWidth; deck.classList.add("shuf"); }
   deck.hidden = !left; $("drawDone").hidden = !!left;
 }
@@ -91,7 +91,7 @@ $("deck").addEventListener("click", e => {
   const b = e.target.closest("[data-j]"); if (!b) return;
   if (draft.picks.length >= SPREADS[draft.spread].pos.length) return;
   const j = +b.dataset.j; if (draft.picks.some(x => x.j === j)) return;
-  draft.picks.push({ i: draft.deck[j], r: Math.random() < .4, j }); renderDraw(false);
+  draft.picks.push({ i: draft.deck[j], r: false, j }); renderDraw(false);
 });
 $("reShuffle").onclick = shuffle;
 $("drawBack").onclick = () => show("v-ask");
@@ -107,7 +107,7 @@ function renderSend(){
 function copyTextOf(){
   const pos = SPREADS[draft.spread].pos;
   const times = ["t1", "t2", "t3"].map(id => parseLocal($(id).value)).filter(Boolean).map(when);
-  return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name} ${x.r ? "역방향" : "정방향"}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
+  return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
 }
 function sendFail(msg, noCopy){ $("sendErrMsg").textContent = msg; $("copyText").textContent = copyTextOf(); $("copyText").hidden = !!noCopy; $("copyBtn").hidden = !!noCopy; $("sendErr").hidden = false; }
 $("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("copyText").textContent); $("copyBtn").textContent = "복사했어요"; } catch (e) { $("copyBtn").textContent = "길게 눌러 직접 복사해 주세요"; } };
@@ -168,7 +168,7 @@ if (!configured){
   note("상담소가 아직 준비 중이에요. (상담사: docs/config.js에 Firebase 정보를 넣어 주세요)");
 } else {
   onSnapshot(doc(db, "config", "site"), s => {
-    if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "달빛 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; }
+    if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; }
     applyCfg();
   }, () => {});
   onAuthStateChanged(auth, user => {
