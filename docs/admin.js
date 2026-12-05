@@ -161,20 +161,35 @@ $("dDelYes").onclick = async () => {
 };
 
 /* ---- 시작 ---- */
-function stop(){ unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = []; reqs = {}; bks = {}; firstLoad = true; }
+let gen = 0;
+function stop(){ gen++; unsubs.forEach(f => { try { f(); } catch (e) {} }); unsubs = []; reqs = {}; bks = {}; firstLoad = true; }
+// 방금 상담사로 등록한 직후에는 서버가 등록을 아직 모를 수 있어서, 막히면 몇 번 다시 시도해요.
+function listen(ref, onData, label){
+  const my = gen; let tries = 0;
+  const sub = () => {
+    if (my !== gen) return;
+    const un = onSnapshot(ref, s => { tries = 0; note(""); onData(s); }, () => {
+      if (my !== gen) return;
+      if (++tries <= 5) setTimeout(sub, 1500 * tries);
+      else note(label + "을(를) 불러오지 못했어요. 새로고침해 보고, 계속되면 Firestore 규칙을 그대로 붙여넣고 게시했는지 확인해 주세요.");
+    });
+    unsubs.push(un);
+  };
+  sub();
+}
 function start(){
   stop();
-  unsubs.push(onSnapshot(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "달빛 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; } }, () => {}));
-  unsubs.push(onSnapshot(collection(db, "requests"), s => {
+  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "달빛 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; } }, "상담소 설정");
+  listen(collection(db, "requests"), s => {
     if (!firstLoad) s.docChanges().forEach(c => { if (c.type === "added" || (c.type === "modified" && reqs[c.doc.id] && reqs[c.doc.id].rid !== c.doc.data().rid)) notify("새 상담 신청", (c.doc.data().alias || "익명") + " · " + (c.doc.data().cat || "")); });
     firstLoad = false;
     reqs = {}; s.docs.forEach(d => { const x = d.data(); if (x && x.rid) reqs[d.id] = x; });
     renderAdmin(); if (view === "v-detail") renderDetail(false);
-  }, e => note("신청서를 불러오지 못했어요. firestore.rules의 상담사 이메일이 맞는지 확인해 주세요.")));
-  unsubs.push(onSnapshot(collection(db, "bookings"), s => {
+  }, "신청서");
+  listen(collection(db, "bookings"), s => {
     bks = {}; s.docs.forEach(d => { const x = d.data(); if (x && x.rid) bks[d.id] = x; });
     renderAdmin(); if (view === "v-detail") renderDetail(false);
-  }, () => {}));
+  }, "예약");
   show("v-admin"); renderAdmin();
 }
 setInterval(() => { if (view === "v-admin") renderAdmin(); if (view === "v-detail") renderDetail(false); }, 30000);
@@ -190,7 +205,7 @@ if (!configured){
     if (curUser && adminUid === null && setupMode) return; // 방금 가입한 직후, 등록을 마치는 중
     closeChat(); stop(); renderLogin(curUser);
   };
-  onSnapshot(doc(db, "config", "admin"), s => { adminUid = s.exists() ? String(s.data().uid || "") || null : null; adminKnown = true; decide(); },
+  onSnapshot(doc(db, "config", "admin"), s => { if (s.metadata && s.metadata.hasPendingWrites) return; adminUid = s.exists() ? String(s.data().uid || "") || null : null; adminKnown = true; decide(); },
     () => { adminKnown = true; note("상담소 정보를 불러오지 못했어요. Firestore 규칙을 게시했는지 확인해 주세요."); decide(); });
   onAuthStateChanged(auth, user => { curUser = user; if (!user) view = "v-login"; decide(); });
 }
