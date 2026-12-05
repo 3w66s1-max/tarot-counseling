@@ -4,7 +4,7 @@ import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem,
 import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish, todayStr, fillTimes, syncPast, joinDT, setDT, futureSlots, byDay, dayLabel, timeLabel } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
-let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "", slots: [] };
+let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "", slots: [], accepting: true };
 let view = "v-login", filter = "pending", detailUid = null, unsubs = [], firstLoad = true;
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
@@ -89,7 +89,10 @@ $("cfSave").onclick = async () => {
 function renderSlots(){
   const open = futureSlots(cfg.slots);
   $("openCount").textContent = open.length;
-  $("openState").className = "st " + (open.length ? "live" : "declined"); $("openState").textContent = open.length ? "신청 받는 중" : "신청 마감";
+  const on = cfg.accepting !== false, live = on && open.length > 0;
+  $("openState").className = "st " + (live ? "live" : "pending"); $("openState").textContent = !on ? "신청 꺼 둠" : open.length ? "신청 받는 중" : "열린 시간 없음";
+  $("accToggle").setAttribute("aria-checked", String(on)); $("accTxt").textContent = on ? "켜짐" : "꺼짐";
+  $("accDesc").textContent = !on ? "꺼 둠 · 손님 화면에 \"신청 마감\"이 떠요. 열어 둔 시간은 그대로 남아 있어요." : open.length ? `켜짐 · 열린 시간 ${open.length}개 중에서 손님이 신청할 수 있어요.` : "켜짐 · 하지만 열린 시간이 없어서 지금은 신청을 받을 수 없어요. '신청 받을 시간'에서 시간을 열어 주세요.";
   const days = byDay(open);
   $("openList").innerHTML = open.length ? [...days.entries()].map(([k, ts]) => `<div class="oday"><div class="row"><b>${esc(dayLabel(ts[0]))}</b><button type="button" class="btn danger sm" data-close-day="${k}">이 날 전부 닫기</button></div><div class="otimes">${ts.map(t => `<button type="button" data-close="${t}" title="눌러서 닫기">${esc(timeLabel(t))}</button>`).join("")}</div></div>`).join("") : `<p class="hint" style="margin:0">열린 시간이 없어요. 지금 손님 화면에는 "신청 마감"이 떠요.</p>`;
 }
@@ -114,6 +117,15 @@ $("openList").addEventListener("click", e => {
   if (one){ const t = +one.dataset.close; saveSlots(futureSlots(cfg.slots).filter(x => x !== t), `${dayLabel(t)} ${timeLabel(t)}을(를) 닫았어요.`); }
   else if (day){ const k = day.dataset.closeDay, list = futureSlots(cfg.slots); saveSlots(list.filter(x => byDay([x]).keys().next().value !== k), "그 날 시간을 전부 닫았어요."); }
 });
+
+let accBusy = false;
+$("accToggle").onclick = async () => {
+  if (accBusy) return; accBusy = true;
+  const next = cfg.accepting === false;
+  try { await setDoc(doc(db, "config", "site"), { accepting: next }, { merge: true }); cfg.accepting = next; renderSlots(); }
+  catch (e) { $("accDesc").textContent = "바꾸지 못했어요. 다시 눌러 주세요."; }
+  finally { accBusy = false; }
+};
 
 /* ---- 상세 ---- */
 let privLoaded = "";
@@ -209,7 +221,7 @@ function listen(ref, onData, label){
 }
 function start(){
   stop();
-  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || ""), slots: Array.isArray(d.slots) ? d.slots.filter(t => typeof t === "number") : [] }; } renderSlots(); }, "상담소 설정");
+  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || ""), slots: Array.isArray(d.slots) ? d.slots.filter(t => typeof t === "number") : [], accepting: d.accepting !== false }; } renderSlots(); }, "상담소 설정");
   listen(collection(db, "requests"), s => {
     if (!firstLoad) s.docChanges().forEach(c => { if (c.type === "added" || (c.type === "modified" && reqs[c.doc.id] && reqs[c.doc.id].rid !== c.doc.data().rid)) notify("새 상담 신청", (c.doc.data().alias || "익명") + " · " + (c.doc.data().cat || "")); });
     firstLoad = false;

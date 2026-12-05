@@ -5,7 +5,8 @@ import { openChat, closeChat } from "./chat.js";
 
 let uid = null, nick = "", cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "", slots: [] }, cfgLoaded = false;
 let pickSel = [], pickDay = "";
-const isOpen = () => futureSlots(cfg.slots).length > 0;
+const openSlots = () => cfg.accepting === false ? [] : futureSlots(cfg.slots);
+const isOpen = () => openSlots().length > 0;
 let myReq = null, myBk = null, draft = null, view = "v-home", authReady = false, afterAuth = null, unsubs = [];
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
@@ -52,7 +53,7 @@ function startDraft(){
   $("q").value = draft.q; $("qCount").textContent = draft.q.length;
   renderAsk();
 }
-function goAsk(){ if (!uid){ needLogin(goAsk); return; } if (myReq){ home(); return; } if (cfgLoaded && !isOpen()){ show("v-home"); note("지금은 신청을 받지 않아요. 상담사가 시간을 열면 다시 신청할 수 있어요."); window.scrollTo(0, 0); return; } note(""); if (!draft) startDraft(); $("askNick").textContent = nick; show("v-ask"); }
+function goAsk(){ if (!uid){ needLogin(goAsk); return; } if (myReq){ home(); return; } if (cfgLoaded && !isOpen()){ show("v-home"); note("지금은 신청을 받지 않아요. 상담사가 다시 열면 신청할 수 있어요."); window.scrollTo(0, 0); return; } note(""); if (!draft) startDraft(); $("askNick").textContent = nick; show("v-ask"); }
 function renderAsk(){
   $("cats").innerHTML = CATS.map(c => `<button type="button" class="chip${c === draft.cat ? " on" : ""}" data-c="${c}">${c}</button>`).join("");
   $("spreads").innerHTML = Object.entries(SPREADS).map(([k, s]) => `<button type="button" class="sp${k === draft.spread ? " on" : ""}" data-s="${k}"><span class="dots">${s.pos.map(() => "<i></i>").join("")}</span><b>${s.n}</b><span>${s.d}</span></button>`).join("");
@@ -108,7 +109,8 @@ function renderSend(){
 }
 /* 상담사가 열어 둔 시간 중에서 최대 3개 고르기 */
 function renderPicker(){
-  const open = futureSlots(cfg.slots), days = byDay(open);
+  const open = openSlots(), days = byDay(open);
+  $("pickEmpty").textContent = cfg.accepting === false ? "지금은 신청을 받지 않아요. 상담사가 신청을 다시 열면 보내 주세요." : "지금은 열린 시간이 없어요. 상담사가 시간을 열면 다시 신청해 주세요.";
   pickSel = pickSel.filter(t => open.includes(t));
   $("pickEmpty").hidden = open.length > 0; $("pickWrap").hidden = !open.length;
   if (!open.length) return;
@@ -129,8 +131,8 @@ function sendFail(msg, noCopy){ $("sendErrMsg").textContent = msg; $("copyText")
 $("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("copyText").textContent); $("copyBtn").textContent = "복사했어요"; } catch (e) { $("copyBtn").textContent = "길게 눌러 직접 복사해 주세요"; } };
 $("sendBack").onclick = () => show("v-draw");
 $("submit").onclick = async () => {
-  const open = futureSlots(cfg.slots), times = pickSel.filter(t => open.includes(t));
-  if (!times.length){ renderPicker(); sendFail(open.length ? "상담 받을 시간을 하나 이상 골라 주세요." : "지금은 열린 시간이 없어요. 상담사가 시간을 열면 다시 신청해 주세요.", true); return; }
+  const open = openSlots(), times = pickSel.filter(t => open.includes(t));
+  if (!times.length){ renderPicker(); sendFail(open.length ? "상담 받을 시간을 하나 이상 골라 주세요." : $("pickEmpty").textContent, true); return; }
   if (!uid){ needLogin(() => { renderSend(); show("v-send"); }); return; }
   const data = { rid: rid(), alias: nick.slice(0, 20), cat: draft.cat, q: draft.q.slice(0, 800), spread: draft.spread, cards: draft.picks.map(x => ({ i: x.i, r: x.r })), times, memo: $("memo").value.trim().slice(0, 400), at: Date.now() };
   $("submit").disabled = true; $("submit").textContent = "보내는 중…";
@@ -187,7 +189,7 @@ if (!configured){
   note("상담소가 아직 준비 중이에요. (상담사: docs/config.js에 Firebase 정보를 넣어 주세요)");
 } else {
   onSnapshot(doc(db, "config", "site"), s => {
-    if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || ""), slots: Array.isArray(d.slots) ? d.slots.filter(t => typeof t === "number") : [] }; }
+    if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || ""), slots: Array.isArray(d.slots) ? d.slots.filter(t => typeof t === "number") : [], accepting: d.accepting !== false }; }
     cfgLoaded = true;
     applyCfg();
   }, () => {});

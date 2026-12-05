@@ -30,6 +30,15 @@
 .pref button{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:6px 10px;font:400 16px "Do Hyeon";cursor:pointer;white-space:nowrap}
 .pref button:hover{background:var(--paper)}
 .trow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+.accbar{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#111;color:#fff;padding:12px 16px;margin-bottom:16px;border:3px solid var(--orange);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+.accbar b{font:400 24px "Black Han Sans";color:var(--orange);letter-spacing:-.02em}
+.accbar .hint{color:#e8e2d4}
+.switch{position:relative;flex:none;width:112px;height:48px;border-radius:999px;border:3px solid var(--orange);background:var(--orange);cursor:pointer;padding:0}
+.switch .knob{position:absolute;top:4px;left:calc(100% - 38px);width:34px;height:34px;border-radius:50%;background:#111;transition:left .15s}
+.switch .txt{position:absolute;inset:0;display:grid;place-items:center;padding-right:34px;font:400 18px "Black Han Sans";color:#111}
+.switch[aria-checked="false"]{background:#3a3a3a;border-color:#777}
+.switch[aria-checked="false"] .knob{left:4px;background:#bbb}
+.switch[aria-checked="false"] .txt{padding:0 0 0 34px;color:#ddd}
 .ocnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#111;color:var(--orange);font:700 13px "Noto Sans KR";margin-left:4px}
 .openrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
 .openrow input,.openrow select{padding:9px 6px;min-height:46px;background-color:#fff}
@@ -76,6 +85,10 @@
 </section>
 
 <section class="view" id="v-admin">
+  <div class="accbar" id="accBar">
+    <div><b>신청 받기</b><p class="hint" id="accDesc" style="margin:2px 0 0"></p></div>
+    <button type="button" class="switch" id="accToggle" role="switch" aria-checked="true" aria-label="신청 받기"><span class="knob"></span><span class="txt" id="accTxt">켜짐</span></button>
+  </div>
   <div class="adminhead">
     <div class="label"><h2 style="font-size:clamp(28px,4vw,38px)">들어온 신청서</h2><p class="hint" style="margin:4px 0 0">새 신청은 실시간으로 이 목록에 나타나요.</p></div>
     <div class="row"><button class="btn sm" id="openSlots" type="button">신청 받을 시간 <span id="openCount" class="ocnt">0</span></button><button class="btn ghost sm" id="openSettings" type="button">상담소 설정</button></div>
