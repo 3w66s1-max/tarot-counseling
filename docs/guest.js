@@ -76,14 +76,14 @@ function shuffle(){
 function renderDraw(anim){
   const sp = SPREADS[draft.spread], left = sp.pos.length - draft.picks.length;
   $("drawTitle").textContent = left ? `카드 ${left}장을 골라 주세요` : "카드가 펼쳐졌어요";
-  $("drawHint").textContent = left ? "질문을 마음속으로 떠올리며 끌리는 카드를 누르세요." : "마음에 걸리면 다시 섞을 수 있어요.";
+  $("drawHint").textContent = left ? "78장을 전부 펼쳐 놨어요. 질문을 떠올리며 끌리는 카드를 누르세요." : "마음에 걸리면 다시 섞을 수 있어요.";
   $("slots").innerHTML = sp.pos.map((p, k) => {
     const x = draft.picks[k];
     if (!x) return `<div class="slot"><div class="empty"></div><small>${p}</small></div>`;
     return `<div class="slot flip"><div class="in">${faceHTML(x.i, x.r)}</div><span class="cap">${esc(card(x.i).name)}</span><small>${p}</small></div>`;
   }).join("");
   const used = new Set(draft.picks.map(x => x.j)), deck = $("deck");
-  deck.innerHTML = draft.deck.slice(0, 22).map((_, j) => `<button type="button" data-j="${j}" aria-label="카드 ${j + 1}" class="${used.has(j) ? "gone" : ""}" style="--dx:${Math.round(Math.random() * 30 - 15)}px;--dr:${Math.round(Math.random() * 16 - 8)}deg">${backHTML()}</button>`).join("");
+  deck.innerHTML = draft.deck.map((_, j) => `<button type="button" data-j="${j}" aria-label="카드 ${j + 1}" class="${used.has(j) ? "gone" : ""}" style="--dx:${Math.round(Math.random() * 16 - 8)}px;--dr:${Math.round(Math.random() * 12 - 6)}deg">${backHTML()}</button>`).join("");
   deck.classList.remove("shuf"); if (anim){ void deck.offsetWidth; deck.classList.add("shuf"); }
   deck.hidden = !left; $("drawDone").hidden = !!left;
 }
@@ -92,6 +92,7 @@ $("deck").addEventListener("click", e => {
   if (draft.picks.length >= SPREADS[draft.spread].pos.length) return;
   const j = +b.dataset.j; if (draft.picks.some(x => x.j === j)) return;
   draft.picks.push({ i: draft.deck[j], r: false, j }); renderDraw(false);
+  if (draft.picks.length === SPREADS[draft.spread].pos.length) $("slots").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 $("reShuffle").onclick = shuffle;
 $("drawBack").onclick = () => show("v-ask");

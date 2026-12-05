@@ -184,7 +184,7 @@
 .empty{width:var(--w);aspect-ratio:7/12;border:2px dashed rgba(255,255,255,.45);border-radius:6px}
 .flip .in{animation:flip .55s ease-out both}
 @keyframes flip{from{transform:rotateY(90deg) translateY(-10px)}to{transform:none}}
-.deck{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px;margin-top:22px;padding-top:18px;border-top:1px dashed rgba(255,255,255,.35)}
+.deck{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:5px;margin-top:22px;padding-top:18px;border-top:1px dashed rgba(255,255,255,.35)}
 .deck button{appearance:none;border:0;padding:0;background:none;cursor:pointer;aspect-ratio:7/12;transition:transform .2s,opacity .25s}
 .deck button .tc{--w:100%;width:100%;height:100%}
 .deck .back::after{font-size:clamp(10px,1.6vw,15px)}
@@ -192,7 +192,7 @@
 .deck button.gone{opacity:0;pointer-events:none}
 .deck.shuf button{animation:shuf .7s ease-in-out}
 @keyframes shuf{30%{transform:translate(var(--dx),-8px) rotate(var(--dr))}}
-@media(max-width:700px){.deck{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){.deck{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.deck .back::after{content:none}}
 </style>
 <section class="view" id="v-draw">
   <div class="drawhead">
