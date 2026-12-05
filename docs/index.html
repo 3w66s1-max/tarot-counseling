@@ -20,71 +20,105 @@
 <div class="wrap">
 <div class="note bad" id="topNote" hidden></div>
 
-<!-- 첫 화면: 전봇대 찌라시 -->
+<!-- 첫 화면: 분전함에 덕지덕지 붙은 전단지 -->
 <style>
-.flyer{position:relative;max-width:700px;margin:10px auto 0;background:var(--paper);padding:clamp(22px,4.5vw,44px) clamp(18px,4.5vw,44px) 0;transform:rotate(-1.1deg);box-shadow:0 2px 0 rgba(0,0,0,.2),0 18px 40px rgba(0,0,0,.35);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .25 0 0 0 0 .2 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
-.flyer::before,.flyer::after{content:"";position:absolute;top:-12px;width:96px;height:26px;background:rgba(235,228,205,.8);box-shadow:0 1px 2px rgba(0,0,0,.2)}
-.flyer::before{left:-18px;transform:rotate(-28deg)}
-.flyer::after{right:-18px;transform:rotate(24deg)}
-.kicker{display:inline-block;background:var(--ink);color:var(--paper);font:400 15px/1 "Do Hyeon";padding:6px 10px;margin-bottom:12px}
-.flyer h1{font-size:clamp(46px,10.5vw,92px);line-height:.98;letter-spacing:-.03em;margin:0 0 12px;text-shadow:2px 2px 0 rgba(0,0,0,.08)}
-.flyer h1 .r{color:var(--red);display:block}
-.topics{font:400 clamp(19px,3.4vw,25px)/1.3 "Do Hyeon";margin:0 0 18px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);padding:8px 0}
-.offer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px;font:500 17px/1.4 "Noto Sans KR"}
-.checks li{padding-left:30px;position:relative}
-.checks li::before{content:"✔\FE0E";position:absolute;left:0;top:-1px;width:22px;height:22px;border:2px solid var(--ink);background:#fff;color:var(--red);font:700 16px/18px "Noto Sans KR";text-align:center}
-.checks small{color:var(--mute);font-weight:400}
-.stamp{width:128px;height:128px;border:4px double var(--red);border-radius:50%;display:grid;place-items:center;text-align:center;color:var(--red);font:400 21px/1.05 "Black Han Sans";transform:rotate(-14deg);opacity:.85;mix-blend-mode:multiply}
-.stamp small{display:block;font:400 13px "Do Hyeon";margin-top:4px}
-.memo{margin:18px 0 0;white-space:pre-wrap}
-.warn{margin:18px 0 0;border:2px dashed var(--ink);background:rgba(255,255,255,.5);padding:12px 14px;font-size:15px}
-.warn b{display:block;font:900 clamp(17px,2.8vw,21px)/1.35 "Noto Sans KR";color:var(--red)}
-.cta{display:flex;justify-content:center;margin:22px 0 24px}
-.cta .btn{font-size:24px;padding:12px 28px;min-height:58px;box-shadow:5px 5px 0 var(--ink)}
-.tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-top:2px dashed var(--ink);margin:0 calc(-1*clamp(18px,4.5vw,44px))}
-.tabs button{appearance:none;border:0;border-right:2px dashed var(--ink);background:transparent;cursor:pointer;height:150px;display:flex;align-items:center;justify-content:center;padding:8px 0;color:var(--ink)}
-.tabs button span{writing-mode:vertical-rl;font:400 16px/1.15 "Do Hyeon";white-space:nowrap}
-.tabs button b{color:var(--red);font-weight:400}
-.tabs button:last-child{border-right:0}
-.tabs button:hover{background:rgba(255,255,255,.45)}
-.tabs .torn{background:var(--wall);pointer-events:none;border-right-color:transparent;clip-path:polygon(0 0,100% 0,100% 100%,82% 94%,64% 100%,46% 93%,28% 100%,12% 95%,0 100%)}
-.credit{max-width:700px;margin:0 auto}
-@media(max-width:600px){.flyer{transform:rotate(-.5deg);margin-inline:4px}.flyer::before{left:-4px;width:70px}.flyer::after{right:-4px;width:70px}.offer{grid-template-columns:1fr}.stamp{justify-self:end;width:96px;height:96px;font-size:17px;margin:-4px 6px -10px 0}.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs button:nth-child(n+7){display:none}.tabs button:nth-child(6){border-right:0}}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;max-width:980px;margin:6px auto 0;align-items:start}
+.fl{position:relative;display:block;width:100%;border:0;padding:14px 14px 12px;text-align:left;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.25),0 10px 22px rgba(0,0,0,.35);transition:transform .15s}
+.fl:hover{transform:translateY(-3px) rotate(var(--r,0deg))}
+.fl h3{font:400 clamp(26px,5.4vw,44px)/1 "Black Han Sans";letter-spacing:-.05em;margin:0}
+.fl p{margin:6px 0 0;font:700 14px/1.35 "Noto Sans KR";letter-spacing:-.02em;word-break:keep-all}
+.nw{white-space:nowrap}
+.fl .sl{font:400 clamp(17px,3vw,22px)/1.15 "Do Hyeon";letter-spacing:-.02em;word-break:keep-all}
+.burst{position:absolute;width:76px;height:76px;display:grid;place-items:center;transform:rotate(-12deg)}
+.burst svg{position:absolute;inset:0;width:100%;height:100%}
+.burst b{position:relative;font:400 19px/1 "Black Han Sans";text-align:center;letter-spacing:-.04em}
+/* 주인공 전단지: 검정 + 형광 주황 */
+.main{grid-column:1/-1;background:#111;color:var(--orange);padding:0;transform:rotate(-.6deg);cursor:default}
+.main:hover{transform:rotate(-.6deg)}
+.main .phone{display:block;background:var(--orange);color:#111;font:400 clamp(24px,5.6vw,46px)/1 "Black Han Sans";letter-spacing:-.03em;text-align:center;padding:12px 10px;margin:14px 14px 0;white-space:nowrap}
+.main h1{font:400 clamp(44px,10.4vw,96px)/1 "Black Han Sans";letter-spacing:-.06em;text-align:center;margin:16px 10px 12px;color:var(--orange)}
+.main .lower{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;background:var(--orange);color:#111;margin:0 14px;padding:12px 14px}
+.main .pill{background:#111;color:var(--orange);border-radius:999px;padding:10px 16px;font:400 clamp(17px,3vw,22px)/1.15 "Black Han Sans";text-align:center;letter-spacing:-.03em}
+.main .lower p{margin:0;font:700 clamp(13px,2.2vw,16px)/1.45 "Noto Sans KR";letter-spacing:-.03em;word-break:keep-all}
+.main .warn{margin:12px 14px 0;color:#fff;font:700 clamp(15px,2.6vw,19px)/1.4 "Noto Sans KR";text-align:center;letter-spacing:-.02em}
+.main .warn em{font-style:normal;color:var(--paper)}
+.main .cta{display:flex;justify-content:center;padding:16px 14px 18px}
+.main .cta .btn{font:400 clamp(22px,4vw,28px)/1 "Black Han Sans";padding:14px 26px;min-height:60px;box-shadow:5px 5px 0 var(--red);letter-spacing:-.02em}
+.main .b1{right:-10px;top:-22px}
+.sticky{position:absolute;left:-6px;bottom:-26px;max-width:62%;background:#fff;color:#1b3fa0;padding:8px 12px;transform:rotate(-3deg);box-shadow:0 3px 8px rgba(0,0,0,.3);font-family:"Nanum Pen Script",cursive;font-size:22px;line-height:1.1;white-space:pre-wrap;z-index:2}
+/* 조연 전단지들 */
+.g{background:var(--green);color:#fff;grid-column:span 3;--r:1.2deg;transform:rotate(1.2deg);margin-top:30px}
+.g h3{color:var(--paper)}
+.k{background:var(--pink);color:#111;grid-column:span 3;--r:-1.6deg;transform:rotate(-1.6deg);margin-top:46px}
+.y{background:var(--paper);grid-column:span 2;--r:-1deg;transform:rotate(-1deg)}
+.y h3 i{font-style:normal;display:inline-grid;place-items:center;width:1.15em;height:1.15em;border-radius:50%;background:var(--red);color:#fff;font-size:.8em;vertical-align:.08em}
+.p{background:var(--purple);color:#fff;grid-column:span 2;--r:1.4deg;transform:rotate(1.4deg);margin-top:18px}
+.p h3{color:var(--paper)}
+.w{background:#fff;grid-column:span 2;--r:-.8deg;transform:rotate(-.8deg);border:4px solid var(--red)}
+.w h3{color:#1b3fa0}
+.o{background:var(--orange);grid-column:1/-1;--r:.5deg;transform:rotate(.5deg);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.o h3{font-size:clamp(28px,6.4vw,54px)}
+.o .burst{position:relative;flex:none}
+.g .burst{right:-8px;top:-30px}
+.k .burst{right:-8px;top:-34px}
+@media(max-width:600px){
+  .board{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .main{grid-column:1/-1}
+  .main .lower{grid-template-columns:1fr}
+  .main .b1{right:-4px;top:-18px;width:64px;height:64px}
+  .g,.k{grid-column:1/-1;margin-top:26px}
+  .y,.p{grid-column:span 1}
+  .w{grid-column:1/-1}
+  .burst{width:64px;height:64px}
+  .burst b{font-size:16px}
+  .g .burst,.k .burst{right:-2px}
+  .sticky{position:relative;left:auto;bottom:auto;display:block;max-width:none;margin:-2px 12px 16px;font-size:20px}
+  .y h3{font-size:24px}
+}
 </style>
 <section class="view on" id="v-home">
-  <article class="flyer">
-    <span class="kicker">밴드 내 유일(아마도) 온라인 타로</span>
-    <h1>타로 상담해<span class="r">드립니다</span></h1>
-    <p class="topics">연애 · 취업 · 돈 · 사람 문제 · 기타 등등</p>
-    <div class="offer">
-      <ul class="checks">
-        <li>카드는 손님이 <b>직접</b> 뽑습니다</li>
-        <li>실명·전화번호 안 받습니다 <small>(닉네임만)</small></li>
-        <li>예약제 · 익명 채팅 상담</li>
-        <li>미행·뒷조사는 안 합니다 <small>(흥신소 아님)</small></li>
-      </ul>
-      <div class="stamp" aria-hidden="true"><span>비밀<br>보장<small>철저히</small></span></div>
+  <div class="board">
+    <div class="fl main">
+      <span class="burst b1" aria-hidden="true"><svg viewBox="-52 -52 104 104"><polygon points="0.0,-50.0 8.5,-37.0 21.7,-45.0 23.7,-29.7 39.1,-31.2 34.2,-16.5 48.7,-11.1 38.0,0.0 48.7,11.1 34.2,16.5 39.1,31.2 23.7,29.7 21.7,45.0 8.5,37.0 0.0,50.0 -8.5,37.0 -21.7,45.0 -23.7,29.7 -39.1,31.2 -34.2,16.5 -48.7,11.1 -38.0,0.0 -48.7,-11.1 -34.2,-16.5 -39.1,-31.2 -23.7,-29.7 -21.7,-45.0 -8.5,-37.0" fill="#ffe100" stroke="#111" stroke-width="3"/></svg><b style="color:#e8160c">익명<br>보장</b></span>
+      <span class="phone">☎ 밴드-타로-0101 ☎</span>
+      <h1><span class="nw">타로 상담해</span> <span class="nw">드립니다</span></h1>
+      <div class="lower">
+        <span class="pill">예약제<br>익명 채팅</span>
+        <p>연애운, 짝사랑, 취업, 돈 걱정까지 싹-다 봐 드림!! 경력 비공개, 야매일 수도 아닐 수도 있는 상담사가 예약 시간에 익명 채팅으로 상/담/해/드/림. 망설이지 말고 즉시 신청 바랍니다.</p>
+      </div>
+      <p class="warn">※ <em>이 상담사는 야매일 수도 있고, 아닐 수도 있습니다.</em><br>재미로 보세요. 인생의 중요한 결정은 본인이 하세요.</p>
+      <div class="cta"><button class="btn" id="goAsk" type="button">☞ 상담 신청 바로 가기</button></div>
+      <p class="sticky" id="homeNotice">신청서 남기시면 상담 시간 잡아 드립니다. — 상담사 백</p>
     </div>
-    <p class="memo pen" id="homeNotice">신청서 남기시면 상담 시간 잡아 드립니다.
-부담 없이 오세요. — 상담사 백</p>
-    <div class="warn">
-      <b>※ 이 상담사는 야매일 수도 있고, 아닐 수도 있습니다.</b>
-      ※ 재미로 보세요. 인생의 중요한 결정은 본인이 하세요.<br>
-      ※ 적중률은 공개하지 않습니다.
-    </div>
-    <div class="cta"><button class="btn" id="goAsk" type="button">☞ 상담 신청하기</button></div>
-    <div class="tabs" aria-label="상담 신청 쪽지">
-<button type="button" data-go="ask"><span>타로 상담 <b>신청</b> ☞</span></button>
-<button type="button" class="torn" tabindex="-1" aria-hidden="true"></button>
-<button type="button" data-go="ask"><span>전화 X · 채팅 <b>O</b></span></button>
-<button type="button" data-go="ask"><span>타로 상담 <b>신청</b> ☞</span></button>
-<button type="button" class="torn" tabindex="-1" aria-hidden="true"></button>
-<button type="button" data-go="ask"><span>전화 X · 채팅 <b>O</b></span></button>
-<button type="button" data-go="ask"><span>타로 상담 <b>신청</b> ☞</span></button>
-<button type="button" data-go="ask"><span>전화 X · 채팅 <b>O</b></span></button>
-    </div>
-  </article>
+
+    <button type="button" class="fl g" data-go="ask">
+      <span class="burst " aria-hidden="true"><svg viewBox="-52 -52 104 104"><polygon points="0.0,-50.0 8.5,-37.0 21.7,-45.0 23.7,-29.7 39.1,-31.2 34.2,-16.5 48.7,-11.1 38.0,0.0 48.7,11.1 34.2,16.5 39.1,31.2 23.7,29.7 21.7,45.0 8.5,37.0 0.0,50.0 -8.5,37.0 -21.7,45.0 -23.7,29.7 -39.1,31.2 -34.2,16.5 -48.7,11.1 -38.0,0.0 -48.7,-11.1 -34.2,-16.5 -39.1,-31.2 -23.7,-29.7 -21.7,-45.0 -8.5,-37.0" fill="#e8160c" stroke="#111" stroke-width="3"/></svg><b style="color:#fff">급구</b></span>
+      <h3>고민 있으신 분</h3>
+      <p class="sl">연/애/취/업/돈/사/람/문/제 뭐든지 ★</p>
+      <p>닉네임 하나면 바로 신청 가능</p>
+    </button>
+    <button type="button" class="fl k" data-go="ask">
+      <span class="burst " aria-hidden="true"><svg viewBox="-52 -52 104 104"><polygon points="0.0,-50.0 8.5,-37.0 21.7,-45.0 23.7,-29.7 39.1,-31.2 34.2,-16.5 48.7,-11.1 38.0,0.0 48.7,11.1 34.2,16.5 39.1,31.2 23.7,29.7 21.7,45.0 8.5,37.0 0.0,50.0 -8.5,37.0 -21.7,45.0 -23.7,29.7 -39.1,31.2 -34.2,16.5 -48.7,11.1 -38.0,0.0 -48.7,-11.1 -34.2,-16.5 -39.1,-31.2 -23.7,-29.7 -21.7,-45.0 -8.5,-37.0" fill="#ffe100" stroke="#111" stroke-width="3"/></svg><b style="color:#111">충격</b></span>
+      <h3>이 상담사<br>야매일 수도 있음</h3>
+      <p>아닐 수도 있음. 그러니까 재미로 보세요.</p>
+    </button>
+    <button type="button" class="fl y" data-go="ask">
+      <h3>카드 <span class="nw"><i>직</i><i>접</i></span> <span class="nw">뽑기</span></h3>
+      <p>라이더-웨이트 78장 · 역방향 없음</p>
+    </button>
+    <button type="button" class="fl p" data-go="ask">
+      <h3>흥신소 아님</h3>
+      <p>미행·뒷조사 안 합니다 ★ 타로만 봅니다</p>
+    </button>
+    <button type="button" class="fl w" data-go="ask">
+      <h3>적중률 비공개</h3>
+      <p>※ 맞으면 실력, 틀리면 카드 탓</p>
+    </button>
+    <button type="button" class="fl o" data-go="ask">
+      <div><h3>실/명/필/요/없/음</h3><p>닉네임과 비밀번호면 끝 ☞ 지금 신청</p></div>
+      <span class="burst " aria-hidden="true"><svg viewBox="-52 -52 104 104"><polygon points="0.0,-50.0 8.5,-37.0 21.7,-45.0 23.7,-29.7 39.1,-31.2 34.2,-16.5 48.7,-11.1 38.0,0.0 48.7,11.1 34.2,16.5 39.1,31.2 23.7,29.7 21.7,45.0 8.5,37.0 0.0,50.0 -8.5,37.0 -21.7,45.0 -23.7,29.7 -39.1,31.2 -34.2,16.5 -48.7,11.1 -38.0,0.0 -48.7,-11.1 -34.2,-16.5 -39.1,-31.2 -23.7,-29.7 -21.7,-45.0 -8.5,-37.0" fill="#fff" stroke="#111" stroke-width="3"/></svg><b style="color:#e8160c">밴드<br>전용</b></span>
+    </button>
+  </div>
 </section>
 
 <!-- 닉네임 가입·로그인 -->
