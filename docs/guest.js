@@ -53,7 +53,7 @@ function startDraft(){
   $("q").value = draft.q; $("qCount").textContent = draft.q.length;
   renderAsk();
 }
-function goAsk(){ if (!uid){ needLogin(goAsk); return; } if (myReq){ home(); return; } if (cfgLoaded && !isOpen()){ show("v-home"); note("지금은 신청을 받지 않아요. 상담사가 다시 열면 신청할 수 있어요."); window.scrollTo(0, 0); return; } note(""); if (!draft) startDraft(); $("askNick").textContent = nick; show("v-ask"); }
+function goAsk(){ if (!uid){ needLogin(goAsk); return; } if (myReq){ goStatus(); return; } if (cfgLoaded && !isOpen()){ show("v-home"); note("지금은 신청을 받지 않아요. 상담사가 다시 열면 신청할 수 있어요."); window.scrollTo(0, 0); return; } note(""); if (!draft) startDraft(); $("askNick").textContent = nick; show("v-ask"); }
 function renderAsk(){
   $("cats").innerHTML = CATS.map(c => `<button type="button" class="chip${c === draft.cat ? " on" : ""}" data-c="${c}">${c}</button>`).join("");
   $("spreads").innerHTML = Object.entries(SPREADS).map(([k, s]) => `<button type="button" class="sp${k === draft.spread ? " on" : ""}" data-s="${k}"><span class="dots">${s.pos.map(() => "<i></i>").join("")}</span><b>${s.n}</b><span>${s.d}</span></button>`).join("");
@@ -63,7 +63,7 @@ $("spreads").addEventListener("click", e => { const b = e.target.closest("[data-
 $("q").addEventListener("input", () => { $("qCount").textContent = $("q").value.length; saveLocal(); });
 $("goAsk").onclick = goAsk;
 document.querySelectorAll('[data-go="ask"]').forEach(b => b.addEventListener("click", goAsk));
-$("askBack").onclick = () => home();
+$("askBack").onclick = () => goHome();
 $("goDraw").onclick = () => {
   draft.q = $("q").value.trim();
   if (draft.q.length < 5){ $("askErr").textContent = "질문을 조금 더 자세히 적어 주세요 (5자 이상)."; $("askErr").hidden = false; return; }
@@ -139,14 +139,24 @@ $("submit").onclick = async () => {
   try {
     await setDoc(doc(db, "requests", uid), data);
     myReq = data; try { localStorage.removeItem("tarotDraft"); } catch (e) {} saved = {}; draft = null;
-    home();
+    updateCta(); goStatus();
   } catch (e) {
     sendFail("신청서를 보내지 못했어요. 잠시 후 다시 눌러 보거나, 아래 내용을 복사해 상담사에게 직접 보내 주세요.");
   } finally { $("submit").disabled = false; $("submit").textContent = "신청서 보내기"; }
 };
 
 /* ---- 진행 상황 ---- */
-function home(){ if (myReq){ renderStatus(); show("v-status"); } else show("v-home"); }
+// 첫 화면(전단지)은 언제든 갈 수 있고, 내 신청은 따로 봐요
+function goHome(){ closeChat(); show("v-home"); }
+function goStatus(){ if (!myReq){ goHome(); return; } renderStatus(); show("v-status"); }
+function updateCta(){
+  const open = isOpen();
+  $("closedBand").hidden = open || !cfgLoaded || !!myReq;
+  $("goAsk").textContent = myReq ? "☞ 내 신청 확인하기" : (open || !cfgLoaded ? "☞ 상담 신청 바로 가기" : "☞ 신청 마감 (열리면 다시)");
+  $("myBtn").hidden = !myReq;
+}
+$("homeLink").addEventListener("click", e => { e.preventDefault(); goHome(); });
+$("myBtn").onclick = goStatus;
 function renderStatus(){
   if (!myReq) return;
   const st = statusOf(myReq, myBk), bk = myBk && myBk.rid === myReq.rid ? myBk : null, live = liveish(bk);
@@ -158,6 +168,7 @@ function renderStatus(){
   else if (st === "scheduled"){ head = live ? "상담 시간이에요" : "상담이 예약됐어요"; body = `<div class="when">${esc(when(bk.slot))}</div><div class="count">${live ? "채팅방이 열렸어요" : esc(until(bk.slot)) + " · 10분 전부터 입장 가능"}</div>${bk.note ? `<div class="msgbox">${esc(bk.note)}</div>` : ""}`; acts = `<button class="btn" data-a="enter" type="button" ${live ? "" : "disabled"}>익명 채팅방 입장</button>`; }
   else if (st === "done"){ head = "상담이 끝났어요"; body = `<p class="hint">이야기 나눠 줘서 고마워요. 대화 기록은 다시 볼 수 있어요.</p>`; acts = `<button class="btn ghost" data-a="log" type="button">대화 다시 보기</button><button class="btn" data-a="new" type="button">새 상담 신청</button>`; }
   else if (st === "declined"){ head = "이번에는 상담이 어렵대요"; body = bk && bk.note ? `<div class="msgbox">${esc(bk.note)}</div>` : ""; acts = `<button class="btn" data-a="new" type="button">다시 신청하기</button>`; }
+  acts += `<button class="btn ghost" data-a="home" type="button">처음 화면으로</button>`;
   $("stHead").textContent = head; $("stBody").innerHTML = body; $("stActs").innerHTML = acts;
   $("stQ").textContent = myReq.q; $("stCards").innerHTML = readoutHTML(cleanCards(myReq.cards), myReq.spread, false);
 }
@@ -165,19 +176,20 @@ let cancelArmed = false;
 $("stActs").addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"); if (!b) return; const a = b.dataset.a;
   if (a === "enter" || a === "log"){ openChat({ uid, role: "guest", req: myReq, peerName: cfg.reader || "상담사", readonly: a === "log" }); show("v-chat"); }
+  else if (a === "home") goHome();
   else if (a === "new"){ startDraft(); $("askNick").textContent = nick; show("v-ask"); }
   else if (a === "cancel"){
     if (!cancelArmed){ cancelArmed = true; b.textContent = "한 번 더 누르면 취소돼요"; setTimeout(() => { cancelArmed = false; if (b.isConnected) b.textContent = "신청 취소"; }, 4000); return; }
     cancelArmed = false;
-    try { await deleteDoc(doc(db, "requests", uid)); myReq = null; home(); } catch (err) { b.textContent = "취소하지 못했어요"; }
+    try { await deleteDoc(doc(db, "requests", uid)); myReq = null; updateCta(); goHome(); } catch (err) { b.textContent = "취소하지 못했어요"; }
   }
 });
-$("chatBack").onclick = () => { closeChat(); home(); };
+$("chatBack").onclick = () => { closeChat(); goStatus(); };
 
 /* ---- 시작 ---- */
 function applyCfg(){
   $("siteTitle").textContent = cfg.title; document.title = cfg.title;
-  const open = isOpen(); $("closedBand").hidden = open || !cfgLoaded; $("goAsk").textContent = open || !cfgLoaded ? "☞ 상담 신청 바로 가기" : "☞ 내 신청 확인하기";
+  const open = isOpen(); updateCta();
   if (open && $("topNote").textContent.startsWith("지금은 신청을 받지")) note("");
   if (view === "v-send") renderPicker();
   if (cfg.notice) $("homeNotice").textContent = cfg.notice;
@@ -197,7 +209,7 @@ if (!configured){
     authReady = true;
     $("userBox").hidden = !user; $("loginTop").hidden = !!user;
     if (!user){
-      closeChat(); stopUser();
+      closeChat(); stopUser(); updateCta();
       if (view !== "v-auth" && view !== "v-ask" && view !== "v-draw") show("v-home");
       return;
     }
@@ -206,8 +218,9 @@ if (!configured){
     let first = true;
     unsubs.push(onSnapshot(doc(db, "requests", uid), s => {
       myReq = s.exists() ? s.data() : null;
-      if (first){ first = false; if (view === "v-auth"){ const f = afterAuth; afterAuth = null; if (f) f(); else home(); return; } }
-      if (view === "v-home" || view === "v-status") home();
+      if (first){ first = false; if (view === "v-auth"){ const f = afterAuth; afterAuth = null; if (f) f(); else if (myReq) goStatus(); else goHome(); return; } }
+      updateCta();
+      if (view === "v-status") goStatus();
     }, () => {}));
     unsubs.push(onSnapshot(doc(db, "bookings", uid), s => {
       myBk = s.exists() ? s.data() : null;
