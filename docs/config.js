@@ -1,10 +1,9 @@
-// Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)에서 복사한 값을 그대로 붙여넣으세요.
-// 이 값은 공개돼도 괜찮아요. 실제 보안은 firestore.rules가 지켜요.
+// Firebase 프로젝트 연결 정보. 공개돼도 괜찮은 값이에요. 실제 보안은 firestore.rules가 지켜요.
 export const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:0000000000000000"
+  apiKey: "AIzaSyDrtIxOLT8NUqJrv-xHGpV6EN_-UxXhzB4",
+  authDomain: "tarot-couseling-rb.firebaseapp.com",
+  projectId: "tarot-couseling-rb",
+  storageBucket: "tarot-couseling-rb.firebasestorage.app",
+  messagingSenderId: "308771145831",
+  appId: "1:308771145831:web:65ead06df9cf6254a2acc2"
 };
