@@ -210,6 +210,10 @@
 <style>
 .sendgrid,.statgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:12px}
 .times{display:grid;gap:8px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center}
+.tn{width:28px;height:28px;display:grid;place-items:center;background:var(--ink);color:var(--orange);font:400 16px "Black Han Sans";border-radius:50%}
+.trow input,.trow select{padding:9px 8px;min-height:46px;-webkit-appearance:none;appearance:none;background-color:#fff}
+.trow select{background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:26px}
 pre.copy{white-space:pre-wrap;background:#fff;border:1px dashed var(--ink);padding:12px;font:14px/1.6 "Noto Sans KR";max-height:260px;overflow:auto}
 .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0}
 .track div{border-top:5px solid #d8d1bd;padding-top:6px;font:400 15px "Do Hyeon";color:var(--mute)}
@@ -228,11 +232,11 @@ pre.copy{white-space:pre-wrap;background:#fff;border:1px dashed var(--ink);paddi
       <div class="readout" id="sCards"></div>
     </div>
     <div class="panel">
-      <span class="l">상담 가능한 시간 (최소 1개)</span>
+      <span class="l">상담 가능한 날짜와 시간 <span class="hint">(최소 1개, 30분 단위)</span></span>
       <div class="times">
-        <input type="datetime-local" id="t1" aria-label="희망 시간 1">
-        <input type="datetime-local" id="t2" aria-label="희망 시간 2">
-        <input type="datetime-local" id="t3" aria-label="희망 시간 3">
+        <div class="trow"><span class="tn">1</span><input type="date" id="d1" aria-label="희망 날짜 1"><select id="h1" aria-label="희망 시간 1"></select></div>
+        <div class="trow"><span class="tn">2</span><input type="date" id="d2" aria-label="희망 날짜 2"><select id="h2" aria-label="희망 시간 2"></select></div>
+        <div class="trow"><span class="tn">3</span><input type="date" id="d3" aria-label="희망 날짜 3"><select id="h3" aria-label="희망 시간 3"></select></div>
       </div>
       <div class="field"><label class="l" for="memo">상담사에게 한마디 <span class="hint">(선택)</span></label><textarea id="memo" maxlength="400" style="min-height:80px" placeholder="배경 상황이나 꼭 듣고 싶은 부분"></textarea></div>
       <p class="hint" style="margin:14px 0">다른 기기에서도 같은 닉네임과 비밀번호로 로그인하면 예약 확인과 채팅을 할 수 있어요.</p>

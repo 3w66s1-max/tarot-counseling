@@ -84,7 +84,7 @@ export function faceHTML(i){const c=card(i);return`<div class="tc"><img src="${c
 export const backHTML=()=>`<span class="tc back"></span>`;
 export function readoutHTML(cards,spread,full){
   const pos=(SPREADS[spread]||SPREADS.three).pos;
-  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i)}<div><div class="pos">${esc(pos[k]||"")}</div><b>${esc(c.name)}</b>${c.en?` <span class="tag">${esc(c.en)}</span>`:""}<div class="kw">${esc(c.up)}</div>${full&&c.theme?`<div class="kw" style="opacity:.75">${esc(c.theme)}</div>`:""}</div></div>`}).join("");
+  return cards.map((x,k)=>{const c=card(x.i);return`<div class="ro">${faceHTML(x.i)}<div><div class="pos">${esc(pos[k]||"")}</div><b>${esc(c.name)}</b>${c.en?` <span class="tag">${esc(c.en)}</span>`:""}${full?`<div class="kw">${esc(c.up)}</div>${c.theme?`<div class="kw" style="opacity:.75">${esc(c.theme)}</div>`:""}`:""}</div></div>`}).join("");
 }
 export function spreadHTML(cards,spread){const pos=(SPREADS[spread]||SPREADS.three).pos;return cards.map((x,k)=>`<div class="slot">${faceHTML(x.i)}<small>${esc(pos[k]||"")}</small></div>`).join("")}
 export function cleanCards(a){return Array.isArray(a)?a.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<78).map(x=>({i:x.i,r:false})).slice(0,5):[]}
@@ -92,3 +92,28 @@ export function cleanCards(a){return Array.isArray(a)?a.filter(x=>x&&Number.isIn
 export const ST_LABEL={pending:"대기",scheduled:"예약 확정",live:"상담 시간",done:"완료",declined:"거절"};
 export function statusOf(req,bk){if(!req)return null;if(bk&&bk.rid===req.rid)return bk.status;return"pending"}
 export function liveish(bk){return !!bk&&bk.status==="scheduled"&&Date.now()>=bk.slot-10*60000}
+
+/* ---- 날짜 따로, 시간은 30분 단위로 따로 ---- */
+export const todayStr = () => localInput(Date.now()).slice(0, 10);
+export function fillTimes(sel){
+  if (sel.options.length > 1) return;
+  const base = new Date(2000, 0, 1, 0, 0);
+  sel.innerHTML = `<option value="">시간 선택</option>` + Array.from({ length: 48 }, (_, k) => {
+    const h = Math.floor(k / 2), m = k % 2 ? 30 : 0, v = pad(h) + ":" + pad(m);
+    base.setHours(h, m); return `<option value="${v}">${fmtT.format(base)}</option>`;
+  }).join("");
+}
+// 오늘을 고르면 이미 지난 시간은 못 고르게
+export function syncPast(dateEl, sel){
+  const isToday = dateEl.value === todayStr(), now = new Date(), cur = pad(now.getHours()) + ":" + pad(now.getMinutes());
+  [...sel.options].forEach(o => { if (o.value) o.disabled = isToday && o.value <= cur; });
+  if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) sel.value = "";
+}
+export const joinDT = (d, tm) => (d && tm) ? parseLocal(d + "T" + tm) : null;
+export function setDT(dateEl, sel, ms){
+  if (!ms){ dateEl.value = ""; sel.value = ""; return; }
+  const s = localInput(ms), d = s.slice(0, 10), tm = s.slice(11, 16);
+  dateEl.value = d;
+  if (![...sel.options].some(o => o.value === tm)){ const o = document.createElement("option"); o.value = tm; o.textContent = fmtT.format(new Date(ms)); sel.appendChild(o); }
+  sel.value = tm;
+}

@@ -1,6 +1,6 @@
 // 손님 페이지
 import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem, cleanNick, signUpNick, signInNick, authError, doc, setDoc, deleteDoc, onSnapshot } from "./fb.js";
-import { $, esc, card, SPREADS, CATS, newAlias, rid, when, localInput, parseLocal, until, faceHTML, backHTML, readoutHTML, cleanCards, statusOf, liveish } from "./tarot.js";
+import { $, esc, card, SPREADS, CATS, newAlias, rid, when, localInput, parseLocal, until, faceHTML, backHTML, readoutHTML, cleanCards, statusOf, liveish, todayStr, fillTimes, syncPast, joinDT } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
 let uid = null, nick = "", cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "" };
@@ -102,20 +102,25 @@ $("goSend").onclick = () => { renderSend(); show("v-send"); };
 function renderSend(){
   $("sAlias").textContent = nick; $("sCat").textContent = draft.cat; $("sQ").textContent = draft.q;
   $("sCards").innerHTML = readoutHTML(draft.picks, draft.spread, false);
-  const min = localInput(Date.now()); ["t1", "t2", "t3"].forEach(id => $(id).min = min);
+  const min = todayStr();
+  [1, 2, 3].forEach(k => { const d = $("d" + k), h = $("h" + k); d.min = min; fillTimes(h); syncPast(d, h); });
   $("sendErr").hidden = true;
 }
 function copyTextOf(){
   const pos = SPREADS[draft.spread].pos;
-  const times = ["t1", "t2", "t3"].map(id => parseLocal($(id).value)).filter(Boolean).map(when);
+  const times = pickedTimes().map(when);
   return `[타로 상담 신청]\n닉네임: ${nick}\n주제: ${draft.cat}\n질문: ${draft.q}\n\n카드 (${SPREADS[draft.spread].n})\n` + draft.picks.map((x, k) => `- ${pos[k]}: ${card(x.i).name}`).join("\n") + `\n\n희망 시간: ${times.join(" / ") || "미정"}` + ($("memo").value.trim() ? `\n한마디: ${$("memo").value.trim()}` : "");
 }
+function pickedTimes(){ return [...new Set([1, 2, 3].map(k => joinDT($("d" + k).value, $("h" + k).value)).filter(Boolean))].sort((a, b) => a - b); }
+[1, 2, 3].forEach(k => $("d" + k).addEventListener("change", () => syncPast($("d" + k), $("h" + k))));
 function sendFail(msg, noCopy){ $("sendErrMsg").textContent = msg; $("copyText").textContent = copyTextOf(); $("copyText").hidden = !!noCopy; $("copyBtn").hidden = !!noCopy; $("sendErr").hidden = false; }
 $("copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("copyText").textContent); $("copyBtn").textContent = "복사했어요"; } catch (e) { $("copyBtn").textContent = "길게 눌러 직접 복사해 주세요"; } };
 $("sendBack").onclick = () => show("v-draw");
 $("submit").onclick = async () => {
-  const times = [...new Set(["t1", "t2", "t3"].map(id => parseLocal($(id).value)).filter(t => t && t > Date.now() - 60000))].sort((a, b) => a - b);
-  if (!times.length){ sendFail("상담 가능한 시간을 하나 이상 골라 주세요.", true); return; }
+  const half = [1, 2, 3].filter(k => !!$("d" + k).value !== !!$("h" + k).value);
+  if (half.length){ sendFail(`${half[0]}번 희망 시간의 날짜와 시간을 둘 다 골라 주세요.`, true); return; }
+  const times = pickedTimes().filter(t => t > Date.now() - 60000);
+  if (!times.length){ sendFail("상담 가능한 날짜와 시간을 하나 이상 골라 주세요.", true); return; }
   if (!uid){ needLogin(() => { renderSend(); show("v-send"); }); return; }
   const data = { rid: rid(), alias: nick.slice(0, 20), cat: draft.cat, q: draft.q.slice(0, 800), spread: draft.spread, cards: draft.picks.map(x => ({ i: x.i, r: x.r })), times, memo: $("memo").value.trim().slice(0, 400), at: Date.now() };
   $("submit").disabled = true; $("submit").textContent = "보내는 중…";

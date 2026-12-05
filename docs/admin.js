@@ -1,7 +1,7 @@
 // 상담사(관리자) 페이지
 import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem, cleanNick, signUpNick, signInNick, authError,
   doc, getDoc, setDoc, onSnapshot, collection, getDocs, writeBatch } from "./fb.js";
-import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish } from "./tarot.js";
+import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish, todayStr, fillTimes, syncPast, joinDT, setDT } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
 let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "" };
@@ -90,7 +90,7 @@ let privLoaded = "";
 async function openDetail(u){
   if (!reqs[u]){ show("v-admin"); renderAdmin(); return; }
   detailUid = u; show("v-detail");
-  $("dSlot").value = ""; $("dNote").value = ""; $("dMsg").textContent = "";
+  setDT($("dDate"), $("dTime"), 0); $("dNote").value = ""; $("dMsg").textContent = "";
   renderDetail(true);
   $("dPriv").value = ""; privLoaded = ""; $("dPrivMsg").textContent = ""; $("dDelAsk").hidden = true;
   try { const s = await getDoc(doc(db, "notes", u)); if (detailUid === u && s.exists() && s.data().rid === reqs[u].rid){ privLoaded = String(s.data().text || ""); $("dPriv").value = privLoaded; } } catch (e) {}
@@ -107,8 +107,8 @@ function renderDetail(fill){
   $("dMemoWrap").hidden = !r.memo; $("dMemo").textContent = r.memo || "";
   const times = (Array.isArray(r.times) ? r.times : []).filter(t => typeof t === "number");
   $("dPref").innerHTML = times.length ? times.map(t => `<button type="button" data-t="${t}">${esc(when(t))}</button>`).join("") : `<span class="hint">없음</span>`;
-  $("dSlot").min = localInput(Date.now());
-  if (fill){ $("dSlot").value = bk && bk.slot ? localInput(bk.slot) : (times[0] ? localInput(times[0]) : ""); $("dNote").value = bk ? bk.note || "" : ""; }
+  fillTimes($("dTime")); $("dDate").min = todayStr();
+  if (fill){ setDT($("dDate"), $("dTime"), bk && bk.slot ? bk.slot : (times[0] || 0)); $("dNote").value = bk ? bk.note || "" : ""; }
   const sched = bk && bk.status === "scheduled";
   $("dSchedHead").textContent = sched ? "예약 변경" : "상담 시간 정하기";
   $("dConfirm").textContent = sched ? "변경 저장" : "예약 확정";
@@ -116,11 +116,11 @@ function renderDetail(fill){
   $("dChat").textContent = bk && bk.status === "done" ? "대화 기록 보기" : "채팅방 열기";
   $("dDone").hidden = !sched;
 }
-$("dPref").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) $("dSlot").value = localInput(+b.dataset.t); });
+$("dPref").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setDT($("dDate"), $("dTime"), +b.dataset.t); });
 $("dBack").onclick = () => { detailUid = null; show("v-admin"); renderAdmin(); };
 async function writeBk(u, data){ const r = reqs[u]; if (!r) return; await setDoc(doc(db, "bookings", u), { rid: r.rid, at: Date.now(), slot: 0, note: "", ...data }); }
 $("dConfirm").onclick = async () => {
-  const slot = parseLocal($("dSlot").value); if (!slot){ $("dMsg").textContent = "확정할 시간을 골라 주세요."; return; }
+  const slot = joinDT($("dDate").value, $("dTime").value); if (!slot){ $("dMsg").textContent = "확정할 날짜와 시간을 둘 다 골라 주세요."; return; }
   try { await writeBk(detailUid, { status: "scheduled", slot, note: $("dNote").value.trim().slice(0, 400) }); $("dMsg").textContent = "예약을 확정했어요. 손님 화면에 바로 표시돼요."; }
   catch (e) { $("dMsg").textContent = "저장하지 못했어요. 다시 시도해 주세요."; }
 };
