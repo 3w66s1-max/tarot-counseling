@@ -42,6 +42,8 @@
 .main .lower p{margin:0;font:700 clamp(13px,2.2vw,16px)/1.45 "Noto Sans KR";letter-spacing:-.03em;word-break:keep-all}
 .main .warn{margin:12px 14px 0;color:#fff;font:700 clamp(15px,2.6vw,19px)/1.4 "Noto Sans KR";text-align:center;letter-spacing:-.02em}
 .main .warn em{font-style:normal;color:var(--paper)}
+.main .closed{margin:14px 14px 0;background:var(--red);color:#fff;text-align:center;font:400 clamp(24px,5vw,36px)/1.1 "Black Han Sans";padding:10px;transform:rotate(-1.5deg);letter-spacing:-.03em}
+.main .closed small{display:block;font:700 14px "Noto Sans KR";margin-top:4px}
 .main .cta{display:flex;justify-content:center;padding:16px 14px 18px}
 .main .cta .btn{font:400 clamp(22px,4vw,28px)/1 "Black Han Sans";padding:14px 26px;min-height:60px;box-shadow:5px 5px 0 var(--red);letter-spacing:-.02em}
 .main .b1{right:-10px;top:-22px}
@@ -86,6 +88,7 @@
         <span class="pill">예약제<br>익명 채팅</span>
         <p>연애운, 짝사랑, 취업, 돈 걱정까지 싹-다 봐 드림!! 경력 비공개, 야매일 수도 아닐 수도 있는 상담사가 예약 시간에 익명 채팅으로 상/담/해/드/림. 망설이지 말고 즉시 신청 바랍니다.</p>
       </div>
+      <p class="closed" id="closedBand" hidden>★ 지금은 신청 마감 ★<small>상담사가 시간을 열면 다시 받아요</small></p>
       <p class="warn">※ <em>이 상담사는 야매일 수도 있고, 아닐 수도 있습니다.</em><br>재미로 보세요. 인생의 중요한 결정은 본인이 하세요.</p>
       <div class="cta"><button class="btn" id="goAsk" type="button">☞ 상담 신청 바로 가기</button></div>
       <p class="sticky" id="homeNotice">신청서 남기시면 상담 시간 잡아 드립니다. — 상담사 백</p>
@@ -210,6 +213,15 @@
 <style>
 .sendgrid,.statgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:12px}
 .times{display:grid;gap:8px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.days .chip{flex:none;scroll-snap-align:start;white-space:nowrap}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:50%;background:var(--red);color:#fff;font:700 12px "Noto Sans KR";margin-left:2px}
+.slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px}
+.tbtn{min-height:44px;border:2px solid var(--ink);background:#fff;font:400 17px "Do Hyeon";cursor:pointer;color:var(--ink)}
+.tbtn.on{background:var(--orange);box-shadow:2px 2px 0 var(--ink)}
+.tbtn:disabled{opacity:.35;cursor:not-allowed}
+.picked{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pk{border:2px dashed var(--ink);background:var(--paper);font:400 15px "Do Hyeon";padding:6px 10px;cursor:pointer;color:var(--ink)}
 .trow{display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:8px;align-items:center}
 .tn{width:28px;height:28px;display:grid;place-items:center;background:var(--ink);color:var(--orange);font:400 16px "Black Han Sans";border-radius:50%}
 .trow input,.trow select{padding:9px 8px;min-height:46px;-webkit-appearance:none;appearance:none;background-color:#fff}
@@ -232,11 +244,13 @@ pre.copy{white-space:pre-wrap;background:#fff;border:1px dashed var(--ink);paddi
       <div class="readout" id="sCards"></div>
     </div>
     <div class="panel">
-      <span class="l">상담 가능한 날짜와 시간 <span class="hint">(최소 1개, 30분 단위)</span></span>
-      <div class="times">
-        <div class="trow"><span class="tn">1</span><input type="date" id="d1" aria-label="희망 날짜 1"><select id="h1" aria-label="희망 시간 1"></select></div>
-        <div class="trow"><span class="tn">2</span><input type="date" id="d2" aria-label="희망 날짜 2"><select id="h2" aria-label="희망 시간 2"></select></div>
-        <div class="trow"><span class="tn">3</span><input type="date" id="d3" aria-label="희망 날짜 3"><select id="h3" aria-label="희망 시간 3"></select></div>
+      <div class="row" style="justify-content:space-between"><span class="l" style="margin:0">상담 받을 시간 고르기</span><span class="tag" id="pickCount">0/3</span></div>
+      <p class="hint" style="margin:2px 0 10px">상담사가 열어 둔 시간만 보여요. 최대 3개까지 고를 수 있어요.</p>
+      <p class="note" id="pickEmpty" hidden>지금은 열린 시간이 없어요. 상담사가 시간을 열면 다시 신청해 주세요.</p>
+      <div id="pickWrap">
+        <div class="days" id="days"></div>
+        <div class="slotgrid" id="slotgrid"></div>
+        <div class="picked" id="picked"></div>
       </div>
       <div class="field"><label class="l" for="memo">상담사에게 한마디 <span class="hint">(선택)</span></label><textarea id="memo" maxlength="400" style="min-height:80px" placeholder="배경 상황이나 꼭 듣고 싶은 부분"></textarea></div>
       <p class="hint" style="margin:14px 0">다른 기기에서도 같은 닉네임과 비밀번호로 로그인하면 예약 확인과 채팅을 할 수 있어요.</p>

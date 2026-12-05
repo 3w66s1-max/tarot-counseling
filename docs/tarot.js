@@ -118,3 +118,18 @@ export function setDT(dateEl, sel, ms){
   if (![...sel.options].some(o => o.value === tm)){ const o = document.createElement("option"); o.value = tm; o.textContent = fmtT.format(new Date(ms)); sel.appendChild(o); }
   sel.value = tm;
 }
+
+/* ---- 상담사가 열어 둔 시간 (config/site.slots) ---- */
+const fmtDay = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "short" });
+export const dayLabel = ms => fmtDay.format(new Date(ms));
+export const timeLabel = ms => fmtT.format(new Date(ms));
+export const dayKey = ms => localInput(ms).slice(0, 10);
+export function futureSlots(slots){
+  const now = Date.now();
+  return [...new Set((Array.isArray(slots) ? slots : []).filter(t => typeof t === "number" && t > now))].sort((a, b) => a - b);
+}
+export function byDay(slots){
+  const m = new Map();
+  slots.forEach(t => { const k = dayKey(t); if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
+  return m;
+}

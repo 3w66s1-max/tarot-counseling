@@ -1,10 +1,10 @@
 // 상담사(관리자) 페이지
 import { configured, auth, db, onAuthStateChanged, signOut, nickOf, nickProblem, cleanNick, signUpNick, signInNick, authError,
   doc, getDoc, setDoc, onSnapshot, collection, getDocs, writeBatch } from "./fb.js";
-import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish, todayStr, fillTimes, syncPast, joinDT, setDT } from "./tarot.js";
+import { $, esc, SPREADS, when, localInput, parseLocal, until, ago, faceHTML, readoutHTML, spreadHTML, cleanCards, ST_LABEL, statusOf, liveish, todayStr, fillTimes, syncPast, joinDT, setDT, futureSlots, byDay, dayLabel, timeLabel } from "./tarot.js";
 import { openChat, closeChat } from "./chat.js";
 
-let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "" };
+let reqs = {}, bks = {}, cfg = { title: "제일 타로 상담소", reader: "상담사", notice: "", slots: [] };
 let view = "v-login", filter = "pending", detailUid = null, unsubs = [], firstLoad = true;
 
 function show(id){ view = id; document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === id)); window.scrollTo(0, 0); }
@@ -82,8 +82,38 @@ $("list").addEventListener("click", e => { const b = e.target.closest("[data-u]"
 $("openSettings").onclick = () => { const s = $("settings"); s.hidden = !s.hidden; $("cfTitle").value = cfg.title; $("cfReader").value = cfg.reader; $("cfNotice").value = cfg.notice; $("cfMsg").textContent = ""; };
 $("cfSave").onclick = async () => {
   const c = { title: $("cfTitle").value.trim().slice(0, 30) || "제일 타로 상담소", reader: $("cfReader").value.trim().slice(0, 20) || "상담사", notice: $("cfNotice").value.trim().slice(0, 300) };
-  try { await setDoc(doc(db, "config", "site"), c); $("cfMsg").textContent = "저장했어요"; } catch (e) { $("cfMsg").textContent = "저장하지 못했어요"; }
+  try { await setDoc(doc(db, "config", "site"), c, { merge: true }); $("cfMsg").textContent = "저장했어요"; } catch (e) { $("cfMsg").textContent = "저장하지 못했어요"; }
 };
+
+/* ---- 신청 받을 시간 ---- */
+function renderSlots(){
+  const open = futureSlots(cfg.slots);
+  $("openCount").textContent = open.length;
+  $("openState").className = "st " + (open.length ? "live" : "declined"); $("openState").textContent = open.length ? "신청 받는 중" : "신청 마감";
+  const days = byDay(open);
+  $("openList").innerHTML = open.length ? [...days.entries()].map(([k, ts]) => `<div class="oday"><div class="row"><b>${esc(dayLabel(ts[0]))}</b><button type="button" class="btn danger sm" data-close-day="${k}">이 날 전부 닫기</button></div><div class="otimes">${ts.map(t => `<button type="button" data-close="${t}" title="눌러서 닫기">${esc(timeLabel(t))}</button>`).join("")}</div></div>`).join("") : `<p class="hint" style="margin:0">열린 시간이 없어요. 지금 손님 화면에는 "신청 마감"이 떠요.</p>`;
+}
+async function saveSlots(list, msg){
+  const slots = futureSlots(list);
+  try { await setDoc(doc(db, "config", "site"), { slots }, { merge: true }); cfg.slots = slots; renderSlots(); if (msg) $("oMsg").textContent = msg; }
+  catch (e) { $("oMsg").textContent = "저장하지 못했어요. 다시 시도해 주세요."; }
+}
+$("openSlots").onclick = () => { const p = $("slotsPanel"); p.hidden = !p.hidden; fillTimes($("oFrom")); fillTimes($("oTo")); $("oDate").min = todayStr(); if (!$("oDate").value) $("oDate").value = todayStr(); $("oMsg").textContent = ""; renderSlots(); };
+$("oFrom").addEventListener("change", () => { if (!$("oTo").value || $("oTo").value < $("oFrom").value) $("oTo").value = $("oFrom").value; });
+$("oAdd").onclick = () => {
+  const d = $("oDate").value, f = $("oFrom").value, t = $("oTo").value || f;
+  if (!d || !f){ $("oMsg").textContent = "날짜와 시작 시간을 골라 주세요."; return; }
+  if (t < f){ $("oMsg").textContent = "끝 시간이 시작 시간보다 빨라요."; return; }
+  const start = joinDT(d, f), end = joinDT(d, t), add = [];
+  for (let x = start; x <= end; x += 30 * 60000) if (x > Date.now()) add.push(x);
+  if (!add.length){ $("oMsg").textContent = "이미 지난 시간이에요."; return; }
+  saveSlots([...futureSlots(cfg.slots), ...add], `${dayLabel(start)} ${add.length}개 시간을 열었어요.`);
+};
+$("openList").addEventListener("click", e => {
+  const one = e.target.closest("[data-close]"), day = e.target.closest("[data-close-day]");
+  if (one){ const t = +one.dataset.close; saveSlots(futureSlots(cfg.slots).filter(x => x !== t), `${dayLabel(t)} ${timeLabel(t)}을(를) 닫았어요.`); }
+  else if (day){ const k = day.dataset.closeDay, list = futureSlots(cfg.slots); saveSlots(list.filter(x => byDay([x]).keys().next().value !== k), "그 날 시간을 전부 닫았어요."); }
+});
 
 /* ---- 상세 ---- */
 let privLoaded = "";
@@ -121,7 +151,7 @@ $("dBack").onclick = () => { detailUid = null; show("v-admin"); renderAdmin(); }
 async function writeBk(u, data){ const r = reqs[u]; if (!r) return; await setDoc(doc(db, "bookings", u), { rid: r.rid, at: Date.now(), slot: 0, note: "", ...data }); }
 $("dConfirm").onclick = async () => {
   const slot = joinDT($("dDate").value, $("dTime").value); if (!slot){ $("dMsg").textContent = "확정할 날짜와 시간을 둘 다 골라 주세요."; return; }
-  try { await writeBk(detailUid, { status: "scheduled", slot, note: $("dNote").value.trim().slice(0, 400) }); $("dMsg").textContent = "예약을 확정했어요. 손님 화면에 바로 표시돼요."; }
+  try { await writeBk(detailUid, { status: "scheduled", slot, note: $("dNote").value.trim().slice(0, 400) }); $("dMsg").textContent = "예약을 확정했어요. 손님 화면에 바로 표시돼요."; if (futureSlots(cfg.slots).includes(slot)){ await saveSlots(futureSlots(cfg.slots).filter(x => x !== slot)); $("dMsg").textContent += " 그 시간은 신청 받기에서 닫았어요."; } }
   catch (e) { $("dMsg").textContent = "저장하지 못했어요. 다시 시도해 주세요."; }
 };
 $("dDecline").onclick = async () => {
@@ -179,7 +209,7 @@ function listen(ref, onData, label){
 }
 function start(){
   stop();
-  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || "") }; } }, "상담소 설정");
+  listen(doc(db, "config", "site"), s => { if (s.exists()){ const d = s.data(); cfg = { title: String(d.title || "제일 타로 상담소"), reader: String(d.reader || "상담사"), notice: String(d.notice || ""), slots: Array.isArray(d.slots) ? d.slots.filter(t => typeof t === "number") : [] }; } renderSlots(); }, "상담소 설정");
   listen(collection(db, "requests"), s => {
     if (!firstLoad) s.docChanges().forEach(c => { if (c.type === "added" || (c.type === "modified" && reqs[c.doc.id] && reqs[c.doc.id].rid !== c.doc.data().rid)) notify("새 상담 신청", (c.doc.data().alias || "익명") + " · " + (c.doc.data().cat || "")); });
     firstLoad = false;

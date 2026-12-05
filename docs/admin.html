@@ -30,6 +30,17 @@
 .pref button{border:2px solid var(--ink);background:#fff;color:var(--ink);padding:6px 10px;font:400 16px "Do Hyeon";cursor:pointer;white-space:nowrap}
 .pref button:hover{background:var(--paper)}
 .trow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px}
+.ocnt{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#111;color:var(--orange);font:700 13px "Noto Sans KR";margin-left:4px}
+.openrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:center}
+.openrow input,.openrow select{padding:9px 6px;min-height:46px;background-color:#fff}
+.tilde{font:400 20px "Black Han Sans"}
+.oday{border-top:1px dashed var(--line);padding:10px 0}
+.oday .row{justify-content:space-between}
+.oday b{font:400 19px "Do Hyeon"}
+.otimes{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.otimes button{border:2px solid var(--ink);background:var(--orange);font:400 16px "Do Hyeon";padding:4px 10px;min-height:38px;cursor:pointer;color:var(--ink)}
+.otimes button:hover{background:#fff;text-decoration:line-through}
+@media(max-width:600px){.openrow{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}.openrow input{grid-column:1/-1}}
 .trow input,.trow select{padding:9px 8px;min-height:46px;background-color:#fff}
 @media(max-width:820px){.dgrid{grid-template-columns:1fr}}
 </style>
@@ -67,7 +78,17 @@
 <section class="view" id="v-admin">
   <div class="adminhead">
     <div class="label"><h2 style="font-size:clamp(28px,4vw,38px)">들어온 신청서</h2><p class="hint" style="margin:4px 0 0">새 신청은 실시간으로 이 목록에 나타나요.</p></div>
-    <button class="btn ghost sm" id="openSettings" type="button">상담소 설정</button>
+    <div class="row"><button class="btn sm" id="openSlots" type="button">신청 받을 시간 <span id="openCount" class="ocnt">0</span></button><button class="btn ghost sm" id="openSettings" type="button">상담소 설정</button></div>
+  </div>
+  <div class="panel" id="slotsPanel" hidden style="margin-bottom:18px">
+    <div class="row" style="justify-content:space-between"><h3 style="font-size:24px">신청 받을 시간</h3><span class="st" id="openState"></span></div>
+    <p class="hint" style="margin:4px 0 0">여기서 열어 둔 시간에만 손님이 신청할 수 있어요. 열린 시간이 하나도 없으면 손님 화면에 "신청 마감"이 떠요. 예약을 확정하면 그 시간은 자동으로 닫혀요.</p>
+    <div class="field"><span class="l">날짜와 시간 범위 열기</span>
+      <div class="openrow"><input type="date" id="oDate" aria-label="열 날짜"><select id="oFrom" aria-label="시작 시간"></select><span class="tilde">~</span><select id="oTo" aria-label="끝 시간"></select></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="oAdd" type="button">이 시간 열기</button><span class="hint" id="oMsg"></span></div>
+      <p class="hint" style="margin:6px 0 0">30분 단위로 열려요. 예: 오후 8:00 ~ 오후 10:00 → 8:00, 8:30, 9:00, 9:30, 10:00</p>
+    </div>
+    <div class="field"><span class="l">열려 있는 시간 <span class="hint">(누르면 닫혀요)</span></span><div id="openList"></div></div>
   </div>
   <div class="panel" id="settings" hidden style="margin-bottom:18px">
     <h3 style="font-size:22px;margin-bottom:4px">상담소 설정</h3>
