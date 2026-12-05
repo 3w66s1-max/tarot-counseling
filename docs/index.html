@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>타로 상담해 드립니다</title>
 <meta name="description" content="카드는 직접 뽑고, 상담은 익명 채팅으로. 이 상담사는 야매일 수도 있고, 아닐 수도 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,7 +50,7 @@
 .tabs button:hover{background:rgba(255,255,255,.45)}
 .tabs .torn{background:var(--wall);pointer-events:none;border-right-color:transparent;clip-path:polygon(0 0,100% 0,100% 100%,82% 94%,64% 100%,46% 93%,28% 100%,12% 95%,0 100%)}
 .credit{max-width:700px;margin:0 auto}
-@media(max-width:600px){.offer{grid-template-columns:1fr}.stamp{justify-self:end;width:96px;height:96px;font-size:17px;margin:-4px 6px -10px 0}.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs button:nth-child(n+7){display:none}.tabs button:nth-child(6){border-right:0}}
+@media(max-width:600px){.flyer{transform:rotate(-.5deg);margin-inline:4px}.flyer::before{left:-4px;width:70px}.flyer::after{right:-4px;width:70px}.offer{grid-template-columns:1fr}.stamp{justify-self:end;width:96px;height:96px;font-size:17px;margin:-4px 6px -10px 0}.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs button:nth-child(n+7){display:none}.tabs button:nth-child(6){border-right:0}}
 </style>
 <section class="view on" id="v-home">
   <article class="flyer">
